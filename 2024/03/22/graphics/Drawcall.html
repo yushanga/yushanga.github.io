@@ -1,7 +1,7 @@
 <hr>
-<h2 id="title-UGUI-合批（DrawCall）原理与优化笔记date-2024-03-22-21-47-40updated-2026-09-24-00-00-00categories-图形渲染tags-UGUI-DrawCall-合批-性能优化-Unity-Rebuild-Rebatch"><a href="#title-UGUI-合批（DrawCall）原理与优化笔记date-2024-03-22-21-47-40updated-2026-09-24-00-00-00categories-图形渲染tags-UGUI-DrawCall-合批-性能优化-Unity-Rebuild-Rebatch" class="headerlink" title="title: UGUI 合批（DrawCall）原理与优化笔记date: 2024-03-22 21:47:40updated: 2026-09-24 00:00:00categories:  - 图形渲染tags:  - UGUI  - DrawCall  - 合批  - 性能优化  - Unity  - Rebuild  - Rebatch"></a>title: UGUI 合批（DrawCall）原理与优化笔记<br>date: 2024-03-22 21:47:40<br>updated: 2026-09-24 00:00:00<br>categories:<br>  - 图形渲染<br>tags:<br>  - UGUI<br>  - DrawCall<br>  - 合批<br>  - 性能优化<br>  - Unity<br>  - Rebuild<br>  - Rebatch</h2><blockquote>
-<p>这篇笔记最早写于 2024.03，当时是从 Unity 分享课和求职面试的角度整理的。<br>2026.09 回看时，很多理解已经不一样了。<br>所以保留 2403 的原始认知作为主体，在每一段下面用 <strong>2609 批注</strong> 的方式补充、修正、优化。</p>
-<p>阅读方式：先看正文（2403 的认知），再看下面的 <code>2609 批注</code>。</p>
+<h2 id="title-UGUI-合批（DrawCall）原理与优化笔记date-2024-03-22-21-47-40updated-2026-11-04-02-00-00categories-图形渲染tags-UGUI-DrawCall-合批-性能优化-Unity-Rebuild-Rebatch"><a href="#title-UGUI-合批（DrawCall）原理与优化笔记date-2024-03-22-21-47-40updated-2026-11-04-02-00-00categories-图形渲染tags-UGUI-DrawCall-合批-性能优化-Unity-Rebuild-Rebatch" class="headerlink" title="title: UGUI 合批（DrawCall）原理与优化笔记date: 2024-03-22 21:47:40updated: 2026-11-04 02:00:00categories:  - 图形渲染tags:  - UGUI  - DrawCall  - 合批  - 性能优化  - Unity  - Rebuild  - Rebatch"></a>title: UGUI 合批（DrawCall）原理与优化笔记<br>date: 2024-03-22 21:47:40<br>updated: 2026-11-04 02:00:00<br>categories:<br>  - 图形渲染<br>tags:<br>  - UGUI<br>  - DrawCall<br>  - 合批<br>  - 性能优化<br>  - Unity<br>  - Rebuild<br>  - Rebatch</h2><blockquote>
+<p>这篇笔记最早写于 2024.03，当时是从 Unity 分享课和面试准备的角度整理的。<br>2026.09 回看时，很多理解已经不一样了，于是保留 2403 的原始认知作为主体，每段下面加 <strong>2609 批注</strong>。<br>2026.11 又补了第四节「2611 补记」——因为「Rebuild 到底会不会引发 Rebatch」这个问题，2609 的结论下得太快了。</p>
+<p>阅读方式：正文是 2403 的认知 → <code>2609 批注</code> 是第一次修正 → 第四节 <code>2611 补记</code> 是第二次修正。两处口径打架时，以 2611 为准。</p>
 </blockquote>
 <hr>
 <h2 id="一、合批处理在-UGUI-中会有一些不同"><a href="#一、合批处理在-UGUI-中会有一些不同" class="headerlink" title="一、合批处理在 UGUI 中会有一些不同"></a>一、合批处理在 UGUI 中会有一些不同</h2><h3 id="2403-原文"><a href="#2403-原文" class="headerlink" title="2403 原文"></a>2403 原文</h3><p>先获得一个按 <code>Hierarchy</code> 顺序的列表，计算每个物体的深度。</p>
@@ -24,7 +24,7 @@
 <p>合批：对排序后的列表，从头开始一个一个检测是否能与前面的物体合批。合批条件：无独占批次（只判断 <code>isCanvasInjectionIndex</code>）+ 材质相同 + 贴图相同 + 裁剪开关和裁剪矩形相同 + 贴图 A8 格式一致（<code>kTexFormatAlpha8</code>），非 <code>SubBatch</code> 只判断前两个条件，一般情况下 UI 的材质都一样。</p>
 <p>在 Unity 的 Shader 中会将这些数据存到一些通道里：<code>POSITION</code>、<code>NORMAL</code>、<code>COLOR</code>、<code>TANGENT</code>、<code>TEXCOORD</code>。</p>
 <blockquote>
-<p>UGUI 批处理原文链接：<br><a href="https://blog.csdn.net/hankangwen/article/details/122667647">https://blog.csdn.net/hankangwen/article/details/122667647</a></p>
+<p>这一版流程整理自一篇讲 UGUI 批处理的文章（原链接已失效），可以对照官方源码里的 <code>CanvasUpdateRegistry</code>、<code>Graphic</code> 一起看。</p>
 </blockquote>
 <h3 id="2609-批注"><a href="#2609-批注" class="headerlink" title="2609 批注"></a>2609 批注</h3><p>这段描述的是 UGUI <strong>内部如何决定哪些 Graphic 可以共享同一个 depth &#x2F; batch</strong>。当时是把它当成一套“流程”记下来的，现在回看，更重要的是抓住它的<strong>本质</strong>：</p>
 <p><strong>1. 合批的顺序是“先排序，再贪心合批”，不是先合批再排序。</strong></p>
@@ -53,13 +53,13 @@
 </ul>
 <p><code>kTexFormatAlpha8</code> 属于底层细节，日常优化优先级很低。<code>SubBatch</code> 更是普通 UI 开发几乎不用关心的概念。</p>
 <p><strong>4. Shader 通道那部分，2403 只是“知道”，2609 要知道“为什么”。</strong></p>
-<p>UGUI 会把顶点数据打包进 <code>POSITION</code>、<code>NORMAL</code>、<code>COLOR</code>、<code>TANGENT</code>、<code>TEXCOORD</code> 这些通道。为什么？因为 UGUI 用的是一套通用顶点格式，为了塞下 UV、顶点色、裁剪矩形等额外数据，会复用一些通道。比如：</p>
+<p>UGUI 的顶点结构 <code>UIVertex</code> 是一套固定格式：<code>position</code>、<code>normal</code>、<code>tangent</code>、<code>color</code>、<code>uv0</code>~&#96;uv3<code>。默认的 </code>UI&#x2F;Default&#96; shader 只读其中三路：</p>
 <ul>
-<li><code>TEXCOORD0</code> 存 UV；</li>
-<li><code>COLOR</code> 存顶点色；</li>
-<li><code>TANGENT</code> &#x2F; <code>NORMAL</code> 有时被复用来存裁剪矩形等额外信息。</li>
+<li><code>POSITION</code> ← <code>position</code>；</li>
+<li><code>COLOR</code> ← <code>color</code>（顶点色，改 <code>Graphic.color</code> 改的就是这一路）；</li>
+<li><code>TEXCOORD0</code> ← <code>uv0</code>（图集内的 UV）。</li>
 </ul>
-<p>这些在写自定义 UGUI Shader 时才会真正用到，日常优化不必深究。</p>
+<p><strong>裁剪不在这套顶点通道里。</strong> <code>RectMask2D</code> 走的是 <code>CanvasRenderer</code> 的矩形裁剪接口，<code>Mask</code> 走的是 Stencil，两者都不往顶点里塞数据。<code>normal</code> &#x2F; <code>tangent</code> &#x2F; <code>uv1</code> 这些富余通道，是留给自定义 UGUI Shader（描边、软遮罩之类）用的，日常优化不必深究。</p>
 <p><strong>一句话修正：</strong></p>
 <blockquote>
 <p>2403 记的是“流程和条件”，2609 要抓的是“排序 + 贪心合批”这个本质，以及“哪些条件在工程上真正重要”。</p>
@@ -124,7 +124,7 @@
 </tbody></table>
 <p><strong>4. 2403 没提到、2609 要补的两条：</strong></p>
 <ul>
-<li><strong><code>RectMask2D</code> 比 <code>Mask</code> 更轻</strong>：<code>Mask</code> 会引入额外材质 + Stencil 状态，直接打断合批；<code>RectMask2D</code> 只做矩形裁剪，不产生额外 DrawCall。能用 <code>RectMask2D</code> 就别用 <code>Mask</code>。</li>
+<li><strong><code>RectMask2D</code> 比 <code>Mask</code> 更轻</strong>：<code>Mask</code> 会引入额外材质 + Stencil 状态，直接打断合批；<code>RectMask2D</code> 不换材质、不产生额外 DrawCall。但它仍然参与合批条件——第一节里那条「裁剪开关和裁剪矩形相同」说的就是它：<strong>两个裁剪矩形不同的元素，即使同一图集也合不到一起</strong>。</li>
 <li><strong><code>SetActive</code> 代价大</strong>：它同时触发 Layout + Graphic Rebuild，还会标记 Canvas 脏。能改 <code>CanvasGroup.alpha</code> 或移出屏幕，就别频繁 <code>SetActive</code>。</li>
 </ul>
 <p><strong>一句话修正：</strong></p>
@@ -134,8 +134,8 @@
 <hr>
 <h2 id="三、UGUI-核心底层原理"><a href="#三、UGUI-核心底层原理" class="headerlink" title="三、UGUI 核心底层原理"></a>三、UGUI 核心底层原理</h2><h3 id="2403-原文-2"><a href="#2403-原文-2" class="headerlink" title="2403 原文"></a>2403 原文</h3><p>说点特别的，为什么写这个：</p>
 <ol>
-<li>上面的合批是因为在 Unity 分享课上面进行看到的。</li>
-<li>为什么写这个，是因为最近求职，因为自己是中高级的，之前都是业务，拼 UI，所以偶尔碰到资深面试官，都会进行询问对应 Unity UGUI 的一些东西，所以由此而来。</li>
+<li>上面那套合批流程，是从 Unity 分享课上看到的。</li>
+<li>写下来的原因是：当时做的一直是业务和拼 UI，对 UGUI 底层只到「能用」的程度，遇到问得深的场合就说不清，所以才把这块补成笔记。</li>
 </ol>
 <p>首先我就说说我对这个的理解吧：</p>
 <ol>
@@ -178,7 +178,7 @@
 <ul>
 <li><strong>Rebuild</strong> 是“数据变了，要重新算”：<ul>
 <li>Layout Rebuild：布局变了（位置 &#x2F; 大小）；</li>
-<li>Graphic Rebuild：顶点变了（Mesh 重生成）。</li>
+<li>Graphic Rebuild：顶点变了（Mesh 重生成）<strong>或</strong>材质 &#x2F; 贴图变了（更新 <code>CanvasRenderer</code> 的材质）——两件事共用一个阶段，见第四节。</li>
 </ul>
 </li>
 <li><strong>Rebatch</strong> 是“合批断了，要重新组 Batch”：<ul>
@@ -186,7 +186,7 @@
 </ul>
 </li>
 </ul>
-<p>所以“改个颜色”可能只触发 Graphic Rebuild，而“插入一个不同图集的元素”会直接打断合批。两者不是一回事。</p>
+<p>所以“改个颜色”只是让 Canvas 重算一遍合批（<strong>结果不变</strong>），而“插入一个不同图集的元素”是真的改变了合批结果。两者的区别在<strong>结果</strong>，不在“有没有重算”——这点 2609 当时没说透，第四节补上。</p>
 <p><strong>2. 触发表格，2609 要补细节。</strong></p>
 <table>
 <thead>
@@ -205,9 +205,9 @@
 </tr>
 <tr>
 <td>Graphic 阶段</td>
-<td>重新生成 Mesh</td>
+<td>重新生成 Mesh &#x2F; 更新材质</td>
 <td>Image 改 Sprite &#x2F; 颜色 &#x2F; 位置</td>
-<td>改颜色只触发 Graphic Rebuild，不一定打断合批</td>
+<td>改颜色只触发 Graphic Rebuild，<strong>合批结果不变，但 Canvas 会重算一遍 batch</strong></td>
 </tr>
 <tr>
 <td>Rebatch</td>
@@ -272,7 +272,188 @@
 <p>2403 知道 Rebuild 和 Rebatch 是两回事，2609 要知道它们各自的触发条件、代价、以及如何避免。</p>
 </blockquote>
 <hr>
-<h2 id="四、认知升级总结"><a href="#四、认知升级总结" class="headerlink" title="四、认知升级总结"></a>四、认知升级总结</h2><h3 id="2403-的总结"><a href="#2403-的总结" class="headerlink" title="2403 的总结"></a>2403 的总结</h3><p>先读懂底层，才知道架构在上面的方法为什么可以实现优化、优化了什么东西。</p>
+<h2 id="四、2611-补记：三个脏标记，以及「Rebuild-之后要不要-Rebatch」"><a href="#四、2611-补记：三个脏标记，以及「Rebuild-之后要不要-Rebatch」" class="headerlink" title="四、2611 补记：三个脏标记，以及「Rebuild 之后要不要 Rebatch」"></a>四、2611 补记：三个脏标记，以及「Rebuild 之后要不要 Rebatch」</h2><blockquote>
+<p>这一节来自 2026.11 的一次推演：起点是一个很具体的问题——「改 <code>CanvasGroup.alpha</code>，到底会不会触发 Rebatch？」<br>顺着这个问题把三个阶段和三个脏标记拆开之后，又回头对了一遍官方文档，发现最初的结论需要补一个限定条件。</p>
+</blockquote>
+<h3 id="4-1-三个环节，先别混成一个"><a href="#4-1-三个环节，先别混成一个" class="headerlink" title="4.1 三个环节，先别混成一个"></a>4.1 三个环节，先别混成一个</h3><pre><code>Canvas.willRenderCanvases（每帧一次，CanvasUpdateRegistry 监听）
+  │
+  ├── 1. Layout Rebuild   布局重建：重算 RectTransform 的位置 / 尺寸
+  │      PreLayout → Layout → PostLayout，按层级深度从根往下算
+  │
+  ├── 2. Graphic Rebuild  图形重建：
+  │      ├── 顶点脏  → UpdateGeometry()：重新生成 Mesh（顶点 / 颜色 / UV）
+  │      └── 材质脏  → UpdateMaterial()：给 CanvasRenderer 换材质 / 贴图
+  │      PreRender → LatePreRender，无序、不需要排序
+  │
+  └── 3. Canvas.BuildBatch  合批重算（native 层，多线程）
+         遍历 Canvas 下所有 CanvasRenderer，按 depth 排序 + 重叠检测 + 同材质合并
+</code></pre>
+<p>关键区别：<strong>1 和 2 是 C# 层</strong>，源码可读，入口是 <code>CanvasUpdateRegistry.PerformUpdate</code>；<strong>3 是 native 层</strong>，不可读，只能靠文档 + Profiler 验证。</p>
+<p>所以「Rebatch 到底什么时候发生」这类问题，<strong>不能靠读 UGUI 源码推出来</strong>，只能拿文档对口径、拿 Profiler 看事实。</p>
+<h3 id="4-2-三个脏标记：谁标、进哪个队列、消费时做什么"><a href="#4-2-三个脏标记：谁标、进哪个队列、消费时做什么" class="headerlink" title="4.2 三个脏标记：谁标、进哪个队列、消费时做什么"></a>4.2 三个脏标记：谁标、进哪个队列、消费时做什么</h3><table>
+<thead>
+<tr>
+<th>脏标记</th>
+<th>谁标它</th>
+<th>进哪个队列</th>
+<th>消费时做什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>LayoutDirty</code></td>
+<td><code>SetLayoutDirty()</code>：RectTransform 尺寸 &#x2F; anchors 变化、<code>OnEnable</code> &#x2F; <code>OnDisable</code>、布局组件启用</td>
+<td><code>m_LayoutRebuildQueue</code></td>
+<td><code>LayoutRebuilder.Rebuild()</code>：重算位置与尺寸</td>
+</tr>
+<tr>
+<td><code>VerticesDirty</code></td>
+<td><code>SetVerticesDirty()</code>：<code>color</code> 变化、<code>Text.text</code> 变化、<code>Image.sprite</code> &#x2F; <code>fillAmount</code> 变化</td>
+<td><code>m_GraphicRebuildQueue</code></td>
+<td><code>Graphic.Rebuild()</code> → <code>UpdateGeometry()</code> → <code>OnPopulateMesh</code> 重算顶点</td>
+</tr>
+<tr>
+<td><code>MaterialDirty</code></td>
+<td><code>SetMaterialDirty()</code>：材质 &#x2F; 贴图变化、<code>Mask</code> 相关状态变化</td>
+<td><strong>同一个</strong> <code>m_GraphicRebuildQueue</code></td>
+<td><code>Graphic.Rebuild()</code> → <code>UpdateMaterial()</code> → <code>CanvasRenderer.SetMaterial(material, texture)</code></td>
+</tr>
+</tbody></table>
+<p><strong>这里要纠正一个很常见的误读：</strong></p>
+<p><code>VerticesDirty</code> 和 <code>MaterialDirty</code> <strong>不是两条独立的重建路径</strong>，它们进的是同一个 <code>m_GraphicRebuildQueue</code>，只是 <code>Graphic.Rebuild()</code> 里按标记分别调 <code>UpdateGeometry()</code> &#x2F; <code>UpdateMaterial()</code>。</p>
+<p>所以「GraphicRebuild 和 MaterialDirty 是两回事」这个说法不准确。准确的说法是：<strong>两者共用 GraphicRebuild 这一个阶段，但处理的数据不同</strong>——一个重算顶点，一个换渲染状态。</p>
+<h3 id="4-3-争议点：Rebuild-之后，Rebatch-会不会跟着来？"><a href="#4-3-争议点：Rebuild-之后，Rebatch-会不会跟着来？" class="headerlink" title="4.3 争议点：Rebuild 之后，Rebatch 会不会跟着来？"></a>4.3 争议点：Rebuild 之后，Rebatch 会不会跟着来？</h3><p>这个问题在社区里能看到两种针锋相对的说法：</p>
+<table>
+<thead>
+<tr>
+<th>说法</th>
+<th>依据</th>
+<th>想表达什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A：Rebuild 一定引发 Rebatch</td>
+<td>「Canvas 下任何元素变化都要重新合批」</td>
+<td>重算会发生，而且规模是整个 Canvas</td>
+</tr>
+<tr>
+<td>B：两者独立，改 alpha &#x2F; 颜色不触发 Rebatch</td>
+<td>三个脏标记各自独立，材质和层级都没变</td>
+<td>合批的<strong>结果</strong>不会变，DrawCall 不会多</td>
+</tr>
+</tbody></table>
+<p>两种说法都不算错，但<strong>回答的不是同一个问题</strong>。官方文档的口径是（<em>Optimizing Unity UI</em>，Batch building 一节）：</p>
+<blockquote>
+<p>批处理结果会被缓存复用，<strong>直到 Canvas 因为有构成它的某个 mesh 发生变化而被标记为 dirty</strong>。</p>
+</blockquote>
+<p>按这个口径，结论应该分两层写：</p>
+<ol>
+<li><strong>「有没有重算」这一层：会。</strong> 顶点重建改的就是 mesh，mesh 一变，Canvas 就被标脏，下一次 <code>Canvas.BuildBatch</code> 会把整个 Canvas 下的元素重新过一遍——哪怕合批结果完全一样。</li>
+<li><strong>「结果有没有变」这一层：不一定。</strong> 改颜色、改 alpha 不改材质、不改贴图、不改层级顺序，重算之后的合批结果和之前一致，DrawCall 数量不变。</li>
+</ol>
+<p>所以两边其实各说了一半：</p>
+<blockquote>
+<p><strong>A 说的是「重跑一次合批」，B 说的是「合批结果没变」。工程上真正该问的是后者，但成本付的是前者。</strong></p>
+</blockquote>
+<p>这也解释了为什么「改颜色的开销比想象中大」——不是因为它多产生了一个 DrawCall，而是因为它让整个 Canvas 白跑了一遍合批。</p>
+<h3 id="4-4-精确版对照表"><a href="#4-4-精确版对照表" class="headerlink" title="4.4 精确版对照表"></a>4.4 精确版对照表</h3><table>
+<thead>
+<tr>
+<th>操作</th>
+<th align="center"><code>LayoutDirty</code></th>
+<th align="center"><code>VerticesDirty</code></th>
+<th align="center"><code>MaterialDirty</code></th>
+<th>合批<strong>结果</strong></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>改 <code>CanvasGroup.alpha</code></td>
+<td align="center">❌</td>
+<td align="center">❌（native alpha 继承，不重算顶点）</td>
+<td align="center">❌</td>
+<td>不变</td>
+</tr>
+<tr>
+<td>改 <code>Graphic.color</code></td>
+<td align="center">❌</td>
+<td align="center">✅ 顶点色</td>
+<td align="center">❌</td>
+<td>不变</td>
+</tr>
+<tr>
+<td>改 <code>Text.text</code> 内容</td>
+<td align="center">❌（无 Layout 组件时）</td>
+<td align="center">✅</td>
+<td align="center">❌</td>
+<td>通常不变</td>
+</tr>
+<tr>
+<td>改 <code>Text.fontSize</code> &#x2F; BestFit</td>
+<td align="center">✅（有 ContentSizeFitter &#x2F; LayoutGroup 时）</td>
+<td align="center">✅</td>
+<td align="center">视是否换字体图集</td>
+<td>可能变</td>
+</tr>
+<tr>
+<td>换 Sprite（同图集内）</td>
+<td align="center">❌</td>
+<td align="center">✅ UV 变</td>
+<td align="center">❌</td>
+<td>不变</td>
+</tr>
+<tr>
+<td>换 Sprite（跨图集）</td>
+<td align="center">❌</td>
+<td align="center">✅</td>
+<td align="center">✅ 贴图变</td>
+<td><strong>可能变</strong></td>
+</tr>
+<tr>
+<td>换材质</td>
+<td align="center">❌</td>
+<td align="center">❌</td>
+<td align="center">✅</td>
+<td><strong>变</strong></td>
+</tr>
+<tr>
+<td>改 anchors &#x2F; sizeDelta（尺寸变化）</td>
+<td align="center">✅</td>
+<td align="center">✅</td>
+<td align="center">❌</td>
+<td>不变，但包围盒变 → depth 可能变</td>
+</tr>
+<tr>
+<td><code>SetActive(true)</code></td>
+<td align="center">✅</td>
+<td align="center">✅</td>
+<td align="center">✅</td>
+<td><strong>变</strong>（元素进出批）</td>
+</tr>
+<tr>
+<td><code>Mask</code> 开关</td>
+<td align="center">✅</td>
+<td align="center">✅</td>
+<td align="center">✅</td>
+<td><strong>变</strong></td>
+</tr>
+</tbody></table>
+<p>三个容易记错的点：</p>
+<ul>
+<li><strong><code>CanvasGroup.alpha</code> 走的是 native 的 alpha 继承</strong>（<code>CanvasRenderer</code> 逐级相乘），它不重算顶点，所以比 <code>Graphic.color</code> 干净一层。但它会不会让 Canvas 标脏、会不会触发 <code>BuildBatch</code>，不同版本 &#x2F; 不同场景的表现不一致，<strong>以 Profiler 实测为准</strong>，不要背结论。</li>
+<li><strong><code>Text</code> 改内容本身不触发 <code>LayoutDirty</code></strong>，只有挂了 <code>ContentSizeFitter</code> &#x2F; <code>LayoutGroup</code>，或者开了 BestFit 时，才由布局系统反向触发。很多人把这条记成「改文字一定 LayoutDirty」，是把「文字 → 布局依赖」当成了「文字 → 布局脏」。</li>
+<li><strong><code>SetActive(true)</code> 是表里最贵的</strong>：<code>Graphic.OnEnable()</code> 直接调 <code>SetAllDirty()</code>，三个脏标记一次全标。这也是它比 <code>CanvasGroup.alpha</code> 贵、比移出屏幕贵的根本原因。另外 <code>Image.sprite</code> 的具体实现各版本略有差异，别背这一格——<strong>跨图集时贴图一定变，<code>MaterialDirty</code> 一定会走到</strong>，记住这个就够。</li>
+</ul>
+<h3 id="4-5-对优化意味着什么"><a href="#4-5-对优化意味着什么" class="headerlink" title="4.5 对优化意味着什么"></a>4.5 对优化意味着什么</h3><ol>
+<li><strong>先分清瓶颈在 1&#x2F;2 还是 3</strong>：<code>Canvas.SendWillRenderCanvases</code> 高 → 顶点 &#x2F; 布局重建贵（Text 多、LayoutGroup 嵌套）；<code>Canvas.BuildBatch</code> 高 → 合批重算贵（同一个 Canvas 下元素太多）。</li>
+<li><strong>减少标脏次数，比减少标脏种类更值钱</strong>。<code>if (text != value) text = value;</code> 这种判等，收益远大于纠结「颜色到底该不该改」。</li>
+<li><strong>动静分离的作用是缩小重算规模，不是取消重算</strong>。它不是让 rebatch 不发生，而是把 <code>BuildBatch</code> 的遍历范围从整个界面压到一个子 Canvas。</li>
+<li><strong>数字说话</strong>：Profiler 看两个函数耗时，Frame Debugger 看 batch 数变化，别靠口诀。</li>
+</ol>
+<p><strong>一句话修正：</strong></p>
+<blockquote>
+<p>三个脏标记决定「重建什么」，<code>Canvas.BuildBatch</code> 决定「合批怎么算」。前者是 C# 层，可读可控；后者是 native 层，只能测。<br>所以「改颜色不会 rebatch」的准确版本是——<strong>改颜色不会改变合批结果，但多半还是让 Canvas 白算了一遍合批。</strong></p>
+</blockquote>
+<hr>
+<h2 id="五、认知升级总结"><a href="#五、认知升级总结" class="headerlink" title="五、认知升级总结"></a>五、认知升级总结</h2><h3 id="2403-的总结"><a href="#2403-的总结" class="headerlink" title="2403 的总结"></a>2403 的总结</h3><p>先读懂底层，才知道架构在上面的方法为什么可以实现优化、优化了什么东西。</p>
 <h3 id="2609-的修正"><a href="#2609-的修正" class="headerlink" title="2609 的修正"></a>2609 的修正</h3><p>2403 的总结是对的，但还停留在“知道要读底层”的阶段。现在会再加一句：</p>
 <blockquote>
 <p>读底层不是为了背规则，而是为了在遇到新问题时，能自己推导出规则。</p>
@@ -324,14 +505,18 @@
 <li>为什么 <code>SetActive</code> 代价大？→ 同时触发 Layout + Graphic Rebuild，还会标记 Canvas 脏。</li>
 <li>Canvas 的 <code>willRenderCanvases</code> 在哪一步调用？→ 由 <code>CanvasUpdateRegistry</code> 调度。</li>
 <li><code>CanvasRenderer</code> 和 <code>CanvasBatch</code> 什么关系？→ <code>CanvasRenderer</code> 是数据载体，<code>CanvasBatch</code> 是合批结果。</li>
+<li>三个脏标记各自独立吗？→ 标脏动作独立，但 <code>VerticesDirty</code> 与 <code>MaterialDirty</code> <strong>共用</strong> <code>m_GraphicRebuildQueue</code>，只是在 <code>Graphic.Rebuild()</code> 里分发到不同方法。</li>
+<li>「改颜色会不会触发 Rebatch？」→ 会重算，但合批结果不变。问题本身问错了，该问的是「结果变不变、规模多大」。</li>
+<li>为什么「改个颜色也卡」？→ 不是多了一个 DrawCall，而是整个 Canvas 白跑了一遍 <code>BuildBatch</code>。</li>
 </ul>
 <p><strong>一句话：</strong></p>
 <blockquote>
-<p>2403 是“知道”，2609 是“理解 + 迁移”。</p>
+<p>2403 是“知道”，2609 是“理解 + 迁移”，2611 是“知道哪些结论只能靠实测”。</p>
 </blockquote>
 <hr>
 <p><strong>参考链接</strong></p>
 <ul>
-<li><a href="https://blog.csdn.net/hankangwen/article/details/122667647">UGUI 批处理原文</a></li>
-<li><a href="https://www.bilibili.com/video/BV1he4y1P7n9/?spm_id_from=333.788&vd_source=a5fa4de9ed1cd49df33b6b0358c8e74f">Bilibili 视频</a></li>
+<li><a href="https://github.com/Unity-Technologies/uGUI">Unity UI 源码（Unity-Technologies&#x2F;uGUI）</a>：<code>CanvasUpdateRegistry</code> &#x2F; <code>Graphic</code> &#x2F; <code>MaskableGraphic</code> 都在这里，第三、四节的结论可以直接对源码</li>
+<li><a href="https://learn.unity.com/course/best-practices/tutorial/optimizing-unity-ui">Optimizing Unity UI（Unity 官方，Batch building &#x2F; Rebuild 两节）</a></li>
+<li><a href="https://www.bilibili.com/video/BV1he4y1P7n9/">Bilibili：UGUI 合批讲解</a></li>
 </ul>
