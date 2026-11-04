@@ -1,450 +1,333 @@
-#loader .loading-left-bg {
+/* 博客开机序列（倒计时→启动弹窗→站点标题→隧道logo→过曝淡出） */
+
+#loader {
   position: fixed;
-  z-index: 1000;
-  width: 50%;
-  height: 100%;
-  background-color: #37474f;
-  -webkit-transition: all 0.5s;
-  -moz-transition: all 0.5s;
-  -o-transition: all 0.5s;
-  -ms-transition: all 0.5s;
-  transition: all 0.5s;
+  inset: 0;
+  z-index: 99999;
+  pointer-events: none;
 }
 
-#loader .loading-right-bg {
+.hdd-screen {
   position: fixed;
-  z-index: 1000;
-  width: 50%;
-  height: 100%;
-  background-color: #37474f;
-  -webkit-transition: all 0.5s;
-  -moz-transition: all 0.5s;
-  -o-transition: all 0.5s;
-  -ms-transition: all 0.5s;
-  transition: all 0.5s;
-  right: 0;
+  inset: 0;
+  z-index: 2;
+  background: #0a1128;
+  background: radial-gradient(ellipse at 50% 50%, #0d1a3a 0%, #080f22 55%, #050a18 100%);
+  overflow: hidden;
+  transition: opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1), visibility 1.1s ease;
 }
 
-#loader .spinner-box {
-  position: fixed;
-  z-index: 1001;
-  display: -webkit-box;
-  display: -moz-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: box;
+.hdd-screen.gone {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* ===== CRT 扫描线 ===== */
+.hdd-scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.22) 3px,
+    rgba(0, 0, 0, 0) 4px
+  );
+}
+
+/* ===== 噪点 ===== */
+.hdd-noise {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0.06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  animation: noise-shift 0.4s steps(3) infinite;
+}
+
+@keyframes noise-shift {
+  0% { transform: translate(0, 0); }
+  33% { transform: translate(-4px, 2px); }
+  66% { transform: translate(3px, -3px); }
+  100% { transform: translate(0, 0); }
+}
+
+/* ===== 阶段通用 ===== */
+.hdd-stage {
+  position: absolute;
+  inset: 0;
   display: flex;
-  -webkit-box-pack: center;
-  -moz-box-pack: center;
-  -o-box-pack: center;
-  -ms-flex-pack: center;
-  -webkit-justify-content: center;
-  justify-content: center;
-  -webkit-box-align: center;
-  -moz-box-align: center;
-  -o-box-align: center;
-  -ms-flex-align: center;
-  -webkit-align-items: center;
+  flex-direction: column;
   align-items: center;
-  width: 100%;
-  height: 100vh;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.4s ease, visibility 0.4s ease;
+  font-family: 'Consolas', 'Courier New', monospace;
 }
 
-#loader .spinner-box .configure-border-1 {
+.hdd-stage.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* ===== 阶段1：倒计时 ===== */
+.hdd-glyphs {
+  color: #7fd8ff;
+  font-size: 22px;
+  letter-spacing: 14px;
+  margin-bottom: 24px;
+  text-shadow: 0 0 12px rgba(127, 216, 255, 0.7);
+}
+
+.hdd-count {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  font-size: 96px;
+  font-weight: 700;
+  color: #eaf6ff;
+  letter-spacing: 4px;
+  text-shadow: 0 0 30px rgba(127, 216, 255, 0.6), 0 0 8px rgba(127, 216, 255, 0.4);
+}
+
+.hdd-count span:not(.sep) {
+  font-variant-numeric: tabular-nums;
+}
+
+.hdd-count .sep {
+  font-size: 72px;
+  opacity: 0.6;
+  animation: blink 1s step-end infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 0.15; }
+}
+
+.hdd-count-sub {
+  margin-top: 20px;
+  font-size: 12px;
+  letter-spacing: 6px;
+  color: #5d86a8;
+}
+
+/* ===== 阶段2：故障弹窗 ===== */
+.hdd-window {
+  width: 380px;
+  max-width: 80vw;
+  background: #d9d9d9;
+  border: 1px solid #3a5a80;
+  box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+  animation: glitch-window 0.3s steps(2) 3;
+}
+
+@keyframes glitch-window {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-3px, 1px); }
+  50% { transform: translate(2px, -1px); }
+  75% { transform: translate(-1px, 2px); }
+  100% { transform: translate(0, 0); }
+}
+
+.hdd-win-bar {
+  display: flex;
+  gap: 6px;
+  padding: 8px 12px;
+  background: #3a5a80;
+}
+
+.hdd-win-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #b8c8dc;
+}
+
+.hdd-win-body {
+  padding: 22px 20px;
+  text-align: center;
+  background: repeating-linear-gradient(0deg, #e0e0e0 0px, #e0e0e0 1px, #d5d5d5 2px);
+}
+
+.hdd-win-title {
+  font-size: 28px;
+  font-weight: 700;
+  color: #222;
+  letter-spacing: 4px;
+  margin-bottom: 12px;
+}
+
+.hdd-win-text {
+  font-size: 13px;
+  color: #555;
+  margin-bottom: 8px;
+}
+
+.hdd-win-static {
+  font-size: 11px;
+  color: #888;
+  letter-spacing: 2px;
+}
+
+/* ===== 阶段3：站点标题 ===== */
+.hdd-hdd-main {
+  font-size: 52px;
+  font-weight: 700;
+  font-style: italic;
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  color: #eaf6ff;
+  letter-spacing: 8px;
+  text-shadow: 0 0 24px rgba(127, 216, 255, 0.6);
+}
+
+.hdd-hdd-bar {
+  width: 320px;
+  max-width: 70vw;
+  height: 3px;
+  background: rgba(127, 216, 255, 0.2);
+  margin: 24px 0;
+  overflow: hidden;
+}
+
+.hdd-hdd-bar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #7fd8ff;
+  box-shadow: 0 0 12px rgba(127, 216, 255, 0.8);
+  animation: bar-fill 1.1s ease forwards;
+}
+
+@keyframes bar-fill {
+  from { width: 0; }
+  to { width: 100%; }
+}
+
+.hdd-hdd-sub {
+  font-size: 13px;
+  letter-spacing: 8px;
+  color: #5d86a8;
+}
+
+/* ===== 阶段4：隧道 + 站点 logo ===== */
+.hdd-tunnel {
   position: absolute;
-  padding: 3px;
-  width: 115px;
-  height: 115px;
-  background: #ffab91;
-  -webkit-animation: configure-clockwise 3s ease-in-out 0s infinite alternate;
-  -moz-animation: configure-clockwise 3s ease-in-out 0s infinite alternate;
-  -o-animation: configure-clockwise 3s ease-in-out 0s infinite alternate;
-  -ms-animation: configure-clockwise 3s ease-in-out 0s infinite alternate;
-  animation: configure-clockwise 3s ease-in-out 0s infinite alternate;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-#loader .spinner-box .configure-border-2 {
-  left: -115px;
-  padding: 3px;
-  width: 115px;
-  height: 115px;
-  background: #3ff9dc;
-  -webkit-transform: rotate(45deg);
-  -moz-transform: rotate(45deg);
-  -o-transform: rotate(45deg);
-  -ms-transform: rotate(45deg);
-  transform: rotate(45deg);
-  -webkit-animation: configure-xclockwise 3s ease-in-out 0s infinite alternate;
-  -moz-animation: configure-xclockwise 3s ease-in-out 0s infinite alternate;
-  -o-animation: configure-xclockwise 3s ease-in-out 0s infinite alternate;
-  -ms-animation: configure-xclockwise 3s ease-in-out 0s infinite alternate;
-  animation: configure-xclockwise 3s ease-in-out 0s infinite alternate;
-}
-
-#loader .spinner-box .loading-word {
-  position: absolute;
-  color: #fff;
-  font-size: 0.8rem;
-}
-
-#loader .spinner-box .configure-core {
+.hdd-tunnel-svg {
   width: 100%;
   height: 100%;
-  background-color: #37474f;
+  animation: tunnel-spin 20s linear infinite;
 }
 
-#loader.loading .loading-left-bg {
-  -webkit-transform: translate(-100%, 0);
-  -moz-transform: translate(-100%, 0);
-  -o-transform: translate(-100%, 0);
-  -ms-transform: translate(-100%, 0);
-  transform: translate(-100%, 0);
+@keyframes tunnel-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
-#loader.loading .loading-right-bg {
-  -webkit-transform: translate(100%, 0);
-  -moz-transform: translate(100%, 0);
-  -o-transform: translate(100%, 0);
-  -ms-transform: translate(100%, 0);
-  transform: translate(100%, 0);
+.hdd-logo-wrap {
+  position: relative;
+  z-index: 2;
+  text-align: center;
 }
 
-#loader.loading .spinner-box {
-  display: none;
+.hdd-logo {
+  font-size: 110px;
+  font-weight: 700;
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  letter-spacing: 8px;
+  color: transparent;
+  -webkit-text-stroke: 2px rgba(220, 240, 255, 0.9);
+  text-shadow: 0 0 30px rgba(127, 216, 255, 0.5);
+  animation: logo-glitch 2s steps(2) infinite;
+  line-height: 1;
 }
 
-@-moz-keyframes configure-clockwise {
-  0% {
-    -webkit-transform: rotate(0);
-    -moz-transform: rotate(0);
-    -o-transform: rotate(0);
-    -ms-transform: rotate(0);
-    transform: rotate(0);
-  }
-
-  25% {
-    -webkit-transform: rotate(90deg);
-    -moz-transform: rotate(90deg);
-    -o-transform: rotate(90deg);
-    -ms-transform: rotate(90deg);
-    transform: rotate(90deg);
-  }
-
-  50% {
-    -webkit-transform: rotate(180deg);
-    -moz-transform: rotate(180deg);
-    -o-transform: rotate(180deg);
-    -ms-transform: rotate(180deg);
-    transform: rotate(180deg);
-  }
-
-  75% {
-    -webkit-transform: rotate(270deg);
-    -moz-transform: rotate(270deg);
-    -o-transform: rotate(270deg);
-    -ms-transform: rotate(270deg);
-    transform: rotate(270deg);
-  }
-
-  100% {
-    -webkit-transform: rotate(360deg);
-    -moz-transform: rotate(360deg);
-    -o-transform: rotate(360deg);
-    -ms-transform: rotate(360deg);
-    transform: rotate(360deg);
-  }
+@keyframes logo-glitch {
+  0%, 100% { transform: translate(0, 0); }
+  92% { transform: translate(0, 0); }
+  93% { transform: translate(-4px, 1px); }
+  94% { transform: translate(3px, -2px); }
+  95% { transform: translate(-2px, 0); }
+  96% { transform: translate(0, 0); }
 }
 
-@-webkit-keyframes configure-clockwise {
-  0% {
-    -webkit-transform: rotate(0);
-    -moz-transform: rotate(0);
-    -o-transform: rotate(0);
-    -ms-transform: rotate(0);
-    transform: rotate(0);
-  }
-
-  25% {
-    -webkit-transform: rotate(90deg);
-    -moz-transform: rotate(90deg);
-    -o-transform: rotate(90deg);
-    -ms-transform: rotate(90deg);
-    transform: rotate(90deg);
-  }
-
-  50% {
-    -webkit-transform: rotate(180deg);
-    -moz-transform: rotate(180deg);
-    -o-transform: rotate(180deg);
-    -ms-transform: rotate(180deg);
-    transform: rotate(180deg);
-  }
-
-  75% {
-    -webkit-transform: rotate(270deg);
-    -moz-transform: rotate(270deg);
-    -o-transform: rotate(270deg);
-    -ms-transform: rotate(270deg);
-    transform: rotate(270deg);
-  }
-
-  100% {
-    -webkit-transform: rotate(360deg);
-    -moz-transform: rotate(360deg);
-    -o-transform: rotate(360deg);
-    -ms-transform: rotate(360deg);
-    transform: rotate(360deg);
-  }
+.hdd-logo-sub {
+  margin-top: 18px;
+  font-family: 'Consolas', monospace;
+  font-size: 14px;
+  letter-spacing: 10px;
+  color: #7fd8ff;
+  text-shadow: 0 0 10px rgba(127, 216, 255, 0.5);
 }
 
-@-o-keyframes configure-clockwise {
-  0% {
-    -webkit-transform: rotate(0);
-    -moz-transform: rotate(0);
-    -o-transform: rotate(0);
-    -ms-transform: rotate(0);
-    transform: rotate(0);
-  }
-
-  25% {
-    -webkit-transform: rotate(90deg);
-    -moz-transform: rotate(90deg);
-    -o-transform: rotate(90deg);
-    -ms-transform: rotate(90deg);
-    transform: rotate(90deg);
-  }
-
-  50% {
-    -webkit-transform: rotate(180deg);
-    -moz-transform: rotate(180deg);
-    -o-transform: rotate(180deg);
-    -ms-transform: rotate(180deg);
-    transform: rotate(180deg);
-  }
-
-  75% {
-    -webkit-transform: rotate(270deg);
-    -moz-transform: rotate(270deg);
-    -o-transform: rotate(270deg);
-    -ms-transform: rotate(270deg);
-    transform: rotate(270deg);
-  }
-
-  100% {
-    -webkit-transform: rotate(360deg);
-    -moz-transform: rotate(360deg);
-    -o-transform: rotate(360deg);
-    -ms-transform: rotate(360deg);
-    transform: rotate(360deg);
-  }
+/* ===== 过曝白屏（柔滑显隐） ===== */
+.hdd-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: #fff;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.9s ease;
 }
 
-@keyframes configure-clockwise {
-  0% {
-    -webkit-transform: rotate(0);
-    -moz-transform: rotate(0);
-    -o-transform: rotate(0);
-    -ms-transform: rotate(0);
-    transform: rotate(0);
-  }
-
-  25% {
-    -webkit-transform: rotate(90deg);
-    -moz-transform: rotate(90deg);
-    -o-transform: rotate(90deg);
-    -ms-transform: rotate(90deg);
-    transform: rotate(90deg);
-  }
-
-  50% {
-    -webkit-transform: rotate(180deg);
-    -moz-transform: rotate(180deg);
-    -o-transform: rotate(180deg);
-    -ms-transform: rotate(180deg);
-    transform: rotate(180deg);
-  }
-
-  75% {
-    -webkit-transform: rotate(270deg);
-    -moz-transform: rotate(270deg);
-    -o-transform: rotate(270deg);
-    -ms-transform: rotate(270deg);
-    transform: rotate(270deg);
-  }
-
-  100% {
-    -webkit-transform: rotate(360deg);
-    -moz-transform: rotate(360deg);
-    -o-transform: rotate(360deg);
-    -ms-transform: rotate(360deg);
-    transform: rotate(360deg);
-  }
+.hdd-flash.active {
+  opacity: 1;
+  visibility: visible;
 }
 
-@-moz-keyframes configure-xclockwise {
-  0% {
-    -webkit-transform: rotate(45deg);
-    -moz-transform: rotate(45deg);
-    -o-transform: rotate(45deg);
-    -ms-transform: rotate(45deg);
-    transform: rotate(45deg);
-  }
-
-  25% {
-    -webkit-transform: rotate(-45deg);
-    -moz-transform: rotate(-45deg);
-    -o-transform: rotate(-45deg);
-    -ms-transform: rotate(-45deg);
-    transform: rotate(-45deg);
-  }
-
-  50% {
-    -webkit-transform: rotate(-135deg);
-    -moz-transform: rotate(-135deg);
-    -o-transform: rotate(-135deg);
-    -ms-transform: rotate(-135deg);
-    transform: rotate(-135deg);
-  }
-
-  75% {
-    -webkit-transform: rotate(-225deg);
-    -moz-transform: rotate(-225deg);
-    -o-transform: rotate(-225deg);
-    -ms-transform: rotate(-225deg);
-    transform: rotate(-225deg);
-  }
-
-  100% {
-    -webkit-transform: rotate(-315deg);
-    -moz-transform: rotate(-315deg);
-    -o-transform: rotate(-315deg);
-    -ms-transform: rotate(-315deg);
-    transform: rotate(-315deg);
-  }
+/* ===== 第二幕：全屏视频 ===== */
+.boot-video {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  background: #000;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.9s ease, visibility 0.9s ease;
+  pointer-events: none;
 }
 
-@-webkit-keyframes configure-xclockwise {
-  0% {
-    -webkit-transform: rotate(45deg);
-    -moz-transform: rotate(45deg);
-    -o-transform: rotate(45deg);
-    -ms-transform: rotate(45deg);
-    transform: rotate(45deg);
-  }
-
-  25% {
-    -webkit-transform: rotate(-45deg);
-    -moz-transform: rotate(-45deg);
-    -o-transform: rotate(-45deg);
-    -ms-transform: rotate(-45deg);
-    transform: rotate(-45deg);
-  }
-
-  50% {
-    -webkit-transform: rotate(-135deg);
-    -moz-transform: rotate(-135deg);
-    -o-transform: rotate(-135deg);
-    -ms-transform: rotate(-135deg);
-    transform: rotate(-135deg);
-  }
-
-  75% {
-    -webkit-transform: rotate(-225deg);
-    -moz-transform: rotate(-225deg);
-    -o-transform: rotate(-225deg);
-    -ms-transform: rotate(-225deg);
-    transform: rotate(-225deg);
-  }
-
-  100% {
-    -webkit-transform: rotate(-315deg);
-    -moz-transform: rotate(-315deg);
-    -o-transform: rotate(-315deg);
-    -ms-transform: rotate(-315deg);
-    transform: rotate(-315deg);
-  }
+.boot-video.act2-in {
+  opacity: 1;
+  visibility: visible;
 }
 
-@-o-keyframes configure-xclockwise {
-  0% {
-    -webkit-transform: rotate(45deg);
-    -moz-transform: rotate(45deg);
-    -o-transform: rotate(45deg);
-    -ms-transform: rotate(45deg);
-    transform: rotate(45deg);
-  }
-
-  25% {
-    -webkit-transform: rotate(-45deg);
-    -moz-transform: rotate(-45deg);
-    -o-transform: rotate(-45deg);
-    -ms-transform: rotate(-45deg);
-    transform: rotate(-45deg);
-  }
-
-  50% {
-    -webkit-transform: rotate(-135deg);
-    -moz-transform: rotate(-135deg);
-    -o-transform: rotate(-135deg);
-    -ms-transform: rotate(-135deg);
-    transform: rotate(-135deg);
-  }
-
-  75% {
-    -webkit-transform: rotate(-225deg);
-    -moz-transform: rotate(-225deg);
-    -o-transform: rotate(-225deg);
-    -ms-transform: rotate(-225deg);
-    transform: rotate(-225deg);
-  }
-
-  100% {
-    -webkit-transform: rotate(-315deg);
-    -moz-transform: rotate(-315deg);
-    -o-transform: rotate(-315deg);
-    -ms-transform: rotate(-315deg);
-    transform: rotate(-315deg);
-  }
+.boot-video.boot-video-out {
+  opacity: 0;
+  visibility: hidden;
 }
 
-@keyframes configure-xclockwise {
-  0% {
-    -webkit-transform: rotate(45deg);
-    -moz-transform: rotate(45deg);
-    -o-transform: rotate(45deg);
-    -ms-transform: rotate(45deg);
-    transform: rotate(45deg);
-  }
+.boot-video video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 
-  25% {
-    -webkit-transform: rotate(-45deg);
-    -moz-transform: rotate(-45deg);
-    -o-transform: rotate(-45deg);
-    -ms-transform: rotate(-45deg);
-    transform: rotate(-45deg);
-  }
+.boot-video-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 64px;
+  font-weight: 700;
+  letter-spacing: 6px;
+  text-shadow: 0 0 30px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
 
-  50% {
-    -webkit-transform: rotate(-135deg);
-    -moz-transform: rotate(-135deg);
-    -o-transform: rotate(-135deg);
-    -ms-transform: rotate(-135deg);
-    transform: rotate(-135deg);
-  }
-
-  75% {
-    -webkit-transform: rotate(-225deg);
-    -moz-transform: rotate(-225deg);
-    -o-transform: rotate(-225deg);
-    -ms-transform: rotate(-225deg);
-    transform: rotate(-225deg);
-  }
-
-  100% {
-    -webkit-transform: rotate(-315deg);
-    -moz-transform: rotate(-315deg);
-    -o-transform: rotate(-315deg);
-    -ms-transform: rotate(-315deg);
-    transform: rotate(-315deg);
-  }
+#loader.loading {
+  opacity: 0;
+  transition: opacity 0.8s ease;
 }
