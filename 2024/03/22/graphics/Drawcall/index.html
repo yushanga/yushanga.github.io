@@ -773,8 +773,8 @@
     <article class="post post-detail">
       <div class="post-content">
         <blockquote>
-<p>这篇笔记最早写于 2024.03，当时是从 Unity 分享课和面试准备的角度整理的。<br>2026.09 回看时，很多理解已经不一样了，于是保留 2403 的原始认知作为主体，每段下面加 <strong>2609 批注</strong>。<br>2026.11 又补了第四节「2611 补记」——因为「Rebuild 到底会不会引发 Rebatch」这个问题，2609 的结论下得太快了。</p>
-<p>阅读方式：正文是 2403 的认知 → <code>2609 批注</code> 是第一次修正 → 第四节 <code>2611 补记</code> 是第二次修正。两处口径打架时，以 2611 为准。</p>
+<p>这篇笔记最早写于 2024.03，当时是从 Unity 分享课和面试准备的角度整理的。<br>2026.09 回看时，很多理解已经不一样了，于是保留 2403 的原始认知作为主体，每段下面加 <strong>2609 批注</strong>。<br>其中「Rebuild 到底会不会引发 Rebatch」这个问题，2403 原文和三处批注里都下过结论，后来发现下得太快，于是单独用第四节「2609 补记」再展开一层。</p>
+<p>阅读方式：正文是 2403 的认知 → <code>2609 批注</code> 是第一次修正 → 第四节 <code>2609 补记</code> 是第二次修正。两处口径打架时，以补记为准。</p>
 </blockquote>
 <hr>
 <h2 id="一、合批处理在-UGUI-中会有一些不同"><a href="#一、合批处理在-UGUI-中会有一些不同" class="headerlink" title="一、合批处理在 UGUI 中会有一些不同"></a>一、合批处理在 UGUI 中会有一些不同</h2><h3 id="2403-原文"><a href="#2403-原文" class="headerlink" title="2403 原文"></a>2403 原文</h3><p>先获得一个按 <code>Hierarchy</code> 顺序的列表，计算每个物体的深度。</p>
@@ -1045,8 +1045,8 @@
 <p>2403 知道 Rebuild 和 Rebatch 是两回事，2609 要知道它们各自的触发条件、代价、以及如何避免。</p>
 </blockquote>
 <hr>
-<h2 id="四、2611-补记：三个脏标记，以及「Rebuild-之后要不要-Rebatch」"><a href="#四、2611-补记：三个脏标记，以及「Rebuild-之后要不要-Rebatch」" class="headerlink" title="四、2611 补记：三个脏标记，以及「Rebuild 之后要不要 Rebatch」"></a>四、2611 补记：三个脏标记，以及「Rebuild 之后要不要 Rebatch」</h2><blockquote>
-<p>这一节来自 2026.11 的一次推演：起点是一个很具体的问题——「改 <code>CanvasGroup.alpha</code>，到底会不会触发 Rebatch？」<br>顺着这个问题把三个阶段和三个脏标记拆开之后，又回头对了一遍官方文档，发现最初的结论需要补一个限定条件。</p>
+<h2 id="四、2609-补记：三个脏标记，以及「Rebuild-之后要不要-Rebatch」"><a href="#四、2609-补记：三个脏标记，以及「Rebuild-之后要不要-Rebatch」" class="headerlink" title="四、2609 补记：三个脏标记，以及「Rebuild 之后要不要 Rebatch」"></a>四、2609 补记：三个脏标记，以及「Rebuild 之后要不要 Rebatch」</h2><blockquote>
+<p>这一节来自 2026.09 的一次推演：起点是一个很具体的问题——「改 <code>CanvasGroup.alpha</code>，到底会不会触发 Rebatch？」<br>顺着这个问题把三个阶段和三个脏标记拆开之后，又回头对了一遍官方文档，发现最初的结论需要补一个限定条件。</p>
 </blockquote>
 <h3 id="4-1-三个环节，先别混成一个"><a href="#4-1-三个环节，先别混成一个" class="headerlink" title="4.1 三个环节，先别混成一个"></a>4.1 三个环节，先别混成一个</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line">Canvas.willRenderCanvases（每帧一次，CanvasUpdateRegistry 监听）</span><br><span class="line">  │</span><br><span class="line">  ├── 1. Layout Rebuild   布局重建：重算 RectTransform 的位置 / 尺寸</span><br><span class="line">  │      PreLayout → Layout → PostLayout，按层级深度从根往下算</span><br><span class="line">  │</span><br><span class="line">  ├── 2. Graphic Rebuild  图形重建：</span><br><span class="line">  │      ├── 顶点脏  → UpdateGeometry()：重新生成 Mesh（顶点 / 颜色 / UV）</span><br><span class="line">  │      └── 材质脏  → UpdateMaterial()：给 CanvasRenderer 换材质 / 贴图</span><br><span class="line">  │      PreRender → LatePreRender，无序、不需要排序</span><br><span class="line">  │</span><br><span class="line">  └── 3. Canvas.BuildBatch  合批重算（native 层，多线程）</span><br><span class="line">         遍历 Canvas 下所有 CanvasRenderer，按 depth 排序 + 重叠检测 + 同材质合并</span><br></pre></td></tr></table></figure>
 
@@ -1273,7 +1273,7 @@
 </ul>
 <p><strong>一句话：</strong></p>
 <blockquote>
-<p>2403 是“知道”，2609 是“理解 + 迁移”，2611 是“知道哪些结论只能靠实测”。</p>
+<p>2403 是“知道”，2609 是“理解 + 迁移”，以及“知道哪些结论只能靠实测”。</p>
 </blockquote>
 <hr>
 <p><strong>参考链接</strong></p>
