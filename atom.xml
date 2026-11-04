@@ -37,9 +37,9 @@
     <category term="游戏开发" scheme="https://yushanga.github.io/categories/game-dev/"/>
     <category term="Unity" scheme="https://yushanga.github.io/tagsF/Unity/"/>
     <category term="架构设计" scheme="https://yushanga.github.io/tagsF/architecture/"/>
-    <category term="性能优化" scheme="https://yushanga.github.io/tagsF/performance/"/>
     <category term="ECS" scheme="https://yushanga.github.io/tagsF/ECS/"/>
     <category term="游戏开发" scheme="https://yushanga.github.io/tagsF/game-dev/"/>
+    <category term="性能优化" scheme="https://yushanga.github.io/tagsF/performance/"/>
     <category term="DOTS" scheme="https://yushanga.github.io/tagsF/DOTS/"/>
     <id>https://yushanga.github.io/2026/07/02/Learn/FirstECS/</id>
     <link href="https://yushanga.github.io/2026/07/02/Learn/FirstECS/"/>
@@ -217,10 +217,10 @@
     </author>
     <category term="图形渲染" scheme="https://yushanga.github.io/categories/graphics/"/>
     <category term="Unity" scheme="https://yushanga.github.io/tagsF/Unity/"/>
+    <category term="性能优化" scheme="https://yushanga.github.io/tagsF/performance/"/>
     <category term="UGUI" scheme="https://yushanga.github.io/tagsF/UGUI/"/>
     <category term="DrawCall" scheme="https://yushanga.github.io/tagsF/DrawCall/"/>
     <category term="合批" scheme="https://yushanga.github.io/tagsF/batching/"/>
-    <category term="性能优化" scheme="https://yushanga.github.io/tagsF/performance/"/>
     <category term="Rebuild" scheme="https://yushanga.github.io/tagsF/Rebuild/"/>
     <category term="Rebatch" scheme="https://yushanga.github.io/tagsF/Rebatch/"/>
     <id>https://yushanga.github.io/2024/03/22/graphics/Drawcall/</id>
