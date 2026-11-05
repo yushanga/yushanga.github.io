@@ -95,199 +95,8 @@
   
   
   <body>
-    <!-- 预加载动画 -->
-    <!-- 页面启动动画：开机序列（倒计时→启动弹窗→站点标题→隧道logo→过曝淡出） -->
-
-
-<div id='loader'>
-  <link rel="stylesheet" href="/js/loaded/index.css" >
-
-  <div class="hdd-screen" id="hdd-screen">
-    <!-- CRT 扫描线 + 噪点 -->
-    <div class="hdd-scanlines"></div>
-    <div class="hdd-noise"></div>
-
-    <!-- 阶段1：倒计时 -->
-    <div class="hdd-stage" id="stage-count">
-      <div class="hdd-glyphs">▮▯▮▯</div>
-      <div class="hdd-count" id="hdd-count">
-        <span id="count-h">05</span><span class="sep">:</span><span id="count-m">11</span><span class="sep">:</span><span id="count-s">57</span>
-      </div>
-      <div class="hdd-count-sub">WIND DUST'S BLOG</div>
-    </div>
-
-    <!-- 阶段2：故障弹窗 -->
-    <div class="hdd-stage" id="stage-error">
-      <div class="hdd-window">
-        <div class="hdd-win-bar"><span class="hdd-win-dot"></span><span class="hdd-win-dot"></span><span class="hdd-win-dot"></span></div>
-        <div class="hdd-win-body">
-          <div class="hdd-win-title">SYSTEM BOOT</div>
-          <div class="hdd-win-text">Initializing personal blog…</div>
-          <div class="hdd-win-static">Wind Dust's Blog // WELCOME</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 阶段3：站点标题 -->
-    <div class="hdd-stage" id="stage-hdd">
-      <div class="hdd-hdd-main">风尘的博客</div>
-      <div class="hdd-hdd-bar"><span></span></div>
-      <div class="hdd-hdd-sub">WIND DUST'S BLOG</div>
-    </div>
-
-    <!-- 阶段4：隧道 + 站点 logo -->
-    <div class="hdd-stage" id="stage-tunnel">
-      <div class="hdd-tunnel">
-        <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" class="hdd-tunnel-svg">
-          <g class="hdd-tunnel-lines" stroke="rgba(120,190,255,0.5)" stroke-width="1" fill="none"></g>
-        </svg>
-      </div>
-      <div class="hdd-logo-wrap">
-        <div class="hdd-logo" id="hdd-logo">风尘</div>
-        <div class="hdd-logo-sub">WIND DUST'S BLOG</div>
-      </div>
-    </div>
-
-    <!-- 过曝白屏 -->
-    <div class="hdd-flash" id="hdd-flash"></div>
-  </div>
-
-  <!-- 第二幕：全屏视频（可选） -->
-  
-</div>
-
-<script>
-  (function () {
-    var loader = document.getElementById('loader');
-    var screen = document.getElementById('hdd-screen');
-    var stageCount = document.getElementById('stage-count');
-    var stageError = document.getElementById('stage-error');
-    var stageHdd = document.getElementById('stage-hdd');
-    var stageTunnel = document.getElementById('stage-tunnel');
-    var flash = document.getElementById('hdd-flash');
-    var countH = document.getElementById('count-h');
-    var countM = document.getElementById('count-m');
-    var countS = document.getElementById('count-s');
-    var video = document.getElementById('boot-video');
-    var videoEl = document.getElementById('boot-video-el');
-    var CROSSFADE = 900;
-    var FADEOUT = 800;
-    var HAS_VIDEO = !!video;
-    var done = false;
-
-    function show(el) {
-      [stageCount, stageError, stageHdd, stageTunnel].forEach(function (s) {
-        s.classList.remove('active');
-      });
-      if (el) el.classList.add('active');
-    }
-
-    // 阶段1：倒计时（从 05:11:57 递减，跨过 05:12:00，约 1.5 秒）
-    show(stageCount);
-    var h = 5, m = 11, s = 57;
-    function tick() {
-      s++;
-      if (s > 59) { s = 0; m++; }
-      if (m > 59) { m = 0; h++; }
-      countH.textContent = (h < 10 ? '0' : '') + h;
-      countM.textContent = (m < 10 ? '0' : '') + m;
-      countS.textContent = (s < 10 ? '0' : '') + s;
-    }
-    var tickTimer = setInterval(tick, 180);
-
-    // 阶段2：故障弹窗
-    setTimeout(function () {
-      clearInterval(tickTimer);
-      show(stageError);
-    }, 1500);
-
-    // 阶段3：H.D.D. SYSTEM
-    setTimeout(function () {
-      show(stageHdd);
-    }, 2800);
-
-    // 阶段4：隧道 + H.D.D logo
-    setTimeout(function () {
-      show(stageTunnel);
-      buildTunnel();
-    }, 4200);
-
-    // 生成隧道线框
-    function buildTunnel() {
-      var g = document.querySelector('.hdd-tunnel-lines');
-      if (!g) return;
-      var cx = 400, cy = 300, html = '';
-      // 多层同心多边形，越靠内越密，模拟螺旋隧道
-      for (var ring = 0; ring < 9; ring++) {
-        var radius = 60 + ring * 52;
-        var sides = 6 + ring;
-        var pts = [];
-        for (var i = 0; i <= sides; i++) {
-          var ang = (i / sides) * Math.PI * 2 + ring * 0.3;
-          var r = radius + Math.sin(i * 2 + ring) * 8;
-          pts.push((cx + Math.cos(ang) * r).toFixed(0) + ',' + (cy + Math.sin(ang) * r * 0.72).toFixed(0));
-        }
-        html += '<polygon points="' + pts.join(' ') + '" />';
-      }
-      // 放射线
-      for (var j = 0; j < 18; j++) {
-        var a = (j / 18) * Math.PI * 2;
-        html += '<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + Math.cos(a) * 360).toFixed(0) + '" y2="' + (cy + Math.sin(a) * 360 * 0.72).toFixed(0) + '" opacity="0.3" />';
-      }
-      g.innerHTML = html;
-    }
-
-    // 阶段5：平滑淡出揭幕（无白屏）
-    function reveal() {
-      if (done) return;
-      done = true;
-      document.body.style.overflow = 'hidden';
-      screen.classList.add('gone');
-      if (HAS_VIDEO) {
-        video.classList.add('act2-in');
-        if (videoEl) {
-          var p = videoEl.play();
-          if (p && p.catch) p.catch(function () {});
-        }
-        scheduleVideoEnd();
-      } else {
-        teardown();
-      }
-    }
-
-    setTimeout(reveal, 6400);
-
-    function teardown() {
-      if (video) video.classList.add('boot-video-out');
-      if (screen) screen.classList.add('gone');
-      loader.classList.add('loading');
-      document.body.style.overflow = 'auto';
-      setTimeout(function () {
-        if (loader.parentNode) loader.parentNode.removeChild(loader);
-      }, CROSSFADE + FADEOUT + 200);
-    }
-
-    function scheduleVideoEnd() {
-      if (videoEl) {
-        videoEl.addEventListener('ended', function () {
-          setTimeout(teardown, 200);
-        });
-        setTimeout(function () {
-          if (!loader.classList.contains('loading')) teardown();
-        }, 12000);
-      } else {
-        setTimeout(teardown, 3000);
-      }
-    }
-
-    // 兜底
-    setTimeout(function () {
-      if (!done) reveal();
-    }, 9000);
-  })();
-</script>
-
-
+    <!-- 预加载动画：仅在首页渲染 -->
+    
     
     <!-- 判断是否为暗黑风格 -->
     <!-- 判断是否为黑夜模式 -->
@@ -994,16 +803,16 @@
               架构设计
             </a>
           
+            <a href="/tagsF/performance/" class="">
+              性能优化
+            </a>
+          
             <a href="/tagsF/ECS/" class="">
               ECS
             </a>
           
             <a href="/tagsF/game-dev/" class="">
               游戏开发
-            </a>
-          
-            <a href="/tagsF/performance/" class="">
-              性能优化
             </a>
           
             <a href="/tagsF/DOTS/" class="">
