@@ -1,0 +1,106 @@
+<hr>
+<h2 id="title-AI-规则怪谈-UGC-项目date-2026-12-09-17-09-00categories-作品展示tags-Unity-AI-规则怪谈-UGC-LLM-架构设计"><a href="#title-AI-规则怪谈-UGC-项目date-2026-12-09-17-09-00categories-作品展示tags-Unity-AI-规则怪谈-UGC-LLM-架构设计" class="headerlink" title="title: AI 规则怪谈 UGC 项目date: 2026-12-09 17:09:00categories:  - 作品展示tags:  - Unity  - AI  - 规则怪谈  - UGC  - LLM  - 架构设计"></a>title: AI 规则怪谈 UGC 项目<br>date: 2026-12-09 17:09:00<br>categories:<br>  - 作品展示<br>tags:<br>  - Unity<br>  - AI<br>  - 规则怪谈<br>  - UGC<br>  - LLM<br>  - 架构设计</h2><h1 id="AI-规则怪谈-UGC-项目"><a href="#AI-规则怪谈-UGC-项目" class="headerlink" title="AI 规则怪谈 UGC 项目"></a>AI 规则怪谈 UGC 项目</h1><blockquote>
+<p>仓库：<a href="https://gitee.com/FengChen512/aihorror">https://gitee.com/FengChen512/aihorror</a><br>项目名：RuleHorrorGame<br>一个 Unity 制作的「AI 规则怪谈」UGC 文字交互游戏。</p>
+</blockquote>
+<h2 id="项目定位"><a href="#项目定位" class="headerlink" title="项目定位"></a>项目定位</h2><p>玩家在手机竖屏聊天界面里扮演角色，与由大模型驱动的 NPC 群聊求生、按「规则」行动；同时支持玩家自己创作副本、编辑剧本、由 AI 导入规则，形成完整的 UGC 闭环。</p>
+<h2 id="核心玩法"><a href="#核心玩法" class="headerlink" title="核心玩法"></a>核心玩法</h2><ol>
+<li>选择或复制副本 → 编辑预览 → 选择控制角色 → 确认保存 → 进入单频道聊天游戏。</li>
+<li>上方是奇遇、当前目标与环境；下方是聊天、动态候选与自由输入。</li>
+<li>每轮由模型结合被控角色性格、环境、已知信息、物品和最近事件<strong>动态生成候选</strong>，而非旧版固定选项列表。</li>
+<li>规则怪谈内核：有「不得 &#x2F; 必须 &#x2F; 如果」规则，违规触发惩罚（首版支持 <code>eliminate</code>），裁判独立处理违规。</li>
+</ol>
+<h2 id="技术形态"><a href="#技术形态" class="headerlink" title="技术形态"></a>技术形态</h2><ul>
+<li><strong>平台</strong>：Windows 单机文字交互 MVP（手机竖屏聊天 UI，720 逻辑宽 + 安全区）</li>
+<li><strong>引擎</strong>：Unity（uGUI），可执行版 <code>Builds/Windows/AIHorror.exe</code></li>
+<li><strong>规模</strong>：65 个 C# 文件，9 个程序集</li>
+<li><strong>大模型</strong>：通过 <code>ILLMProvider</code> 抽象接入，模型名与端点以 <code>model.json</code> 为准，支持降级</li>
+</ul>
+<h2 id="架构分层"><a href="#架构分层" class="headerlink" title="架构分层"></a>架构分层</h2><p>依赖方向严格单向，底层不感知上层：</p>
+<pre><code>Core.Common     数据契约 / 事件 / 序列化 / 输入校验
+    ↑
+Core.Rules      规则与处罚的唯一权威，只依赖 Common
+LLM             只依赖 Common，通过 ILLMProvider 替换模型服务
+    ↑
+Core.Environment   只应用已校验的环境提案
+Core.Dialogue      玩家控制 / 编排 / 降级 / 回合 / 记录 / 重放
+    ↑
+AIHorror.Gameplay  持有一局游戏的权威状态
+Parser             候选提取、独立编辑草稿
+SaveSystem         存档 / 历史索引 / 模板
+    ↑
+AIHorror.UI        uGUI 桌面交互与组合入口，只展示不执行惩罚
+</code></pre>
+<p><strong>关键边界</strong>：LLM 不接收隐藏世界规则与真值，不能改写规则、NPC 生死或惩罚；模型只能生成环境事实，经校验并由程序应用后才进入裁判。相同已接受提案序列产生相同状态——确定性可重放。</p>
+<h2 id="核心模块"><a href="#核心模块" class="headerlink" title="核心模块"></a>核心模块</h2><table>
+<thead>
+<tr>
+<th>模块</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AdventureSession</code></td>
+<td>状态所有权、初始化、玩家入口、只读查询</td>
+</tr>
+<tr>
+<td><code>NpcResponseRouter</code></td>
+<td>纯规则：挑选回复者、按点名切分问题，不调模型、不写状态</td>
+</tr>
+<tr>
+<td><code>DialogueContextBuilder</code></td>
+<td>按 NPC &#x2F; 环境角色组织可见事件与提示词</td>
+</tr>
+<tr>
+<td><code>NpcDialoguePolicy</code></td>
+<td>拒绝未读文书内容断言与无依据的精确时间，限制模型重试</td>
+</tr>
+<tr>
+<td><code>RuntimeEnvironmentAgent</code></td>
+<td>校验环境提案，拒绝规则及线索内容的补写</td>
+</tr>
+<tr>
+<td><code>RuleJudge</code></td>
+<td>规则处罚唯一执行者</td>
+</tr>
+<tr>
+<td><code>ScenarioCompilation</code></td>
+<td>AI 剧本 → JSON 草稿，受 <code>script-compile-schema.json</code> 约束</td>
+</tr>
+<tr>
+<td><code>ScenarioAuthoringRepository</code></td>
+<td>剧情卡片 &#x2F; 草稿 &#x2F; 归档 &#x2F; 恢复的统一磁盘操作，不依赖 Unity</td>
+</tr>
+<tr>
+<td><code>ReadingPlayback</code></td>
+<td>逐条揭示队列节奏，纯逻辑可复用</td>
+</tr>
+<tr>
+<td><code>AdventureAudit</code></td>
+<td>关卡自检：可达性、单程门、出口、引用一致性</td>
+</tr>
+</tbody></table>
+<h2 id="外部配置"><a href="#外部配置" class="headerlink" title="外部配置"></a>外部配置</h2><p><code>Assets/StreamingAssets/Config/</code> 下：</p>
+<ul>
+<li><code>model.json</code>：端点、模型、超时、系统提示词、降级话语</li>
+<li><code>scenario.json</code>：副本、环境、NPC 姓名 &#x2F; 性格、规则、错误传闻</li>
+<li><code>scenario-source.txt</code>：原创剧本与解析歧义样例</li>
+<li><code>player-options-prompt.txt</code>：动态候选生成提示词</li>
+<li><code>script-compile-schema.json</code>：AI 编译剧本的结构约束</li>
+</ul>
+<h2 id="存档与回放"><a href="#存档与回放" class="headerlink" title="存档与回放"></a>存档与回放</h2><ul>
+<li>Windows 默认：<code>%USERPROFILE%/AppData/LocalLow/DefaultCompany/AIHorror/RuleHorror/</code></li>
+<li><code>current.json</code> 只在确认阶段保存副本快照，运行时操作只留在本局内存</li>
+<li>全量历史备份 + <code>backups.json</code> 索引，原子替换，不自动删除</li>
+</ul>
+<h2 id="当前进度"><a href="#当前进度" class="headerlink" title="当前进度"></a>当前进度</h2><p><strong>已完成</strong>：MVP 清单 T-01<del>T-12、P0-1</del>P0-9、C1~C7 均已实现并验收。</p>
+<p><strong>验证门禁</strong>（2026-11-30 起）：以 <code>dotnet build</code> + Unity 脚本编译 0 error 为准；重新打包 EXE 不再作为验证步骤，运行期验证属可选补充。</p>
+<p><strong>仍待补运行期证据</strong>：</p>
+<ol>
+<li>草稿重启恢复、已删除剧情找回（<code>-ugcSmoke</code> 未实际跑通）</li>
+<li>团结项目常规包解析（<code>path ... undefined</code> 报错）</li>
+<li>UI 自适应专项（Redmi Note 7 主界面文字 &#x2F; 返回按钮重叠已修代码，缺修正后截图）</li>
+<li>竖屏实机交互（真实触屏 &#x2F; 软键盘 &#x2F; 中文输入法）</li>
+<li>长会话与多人性能（数百条消息 &#x2F; 大量 NPC 未量测）</li>
+</ol>
+<p><strong>后续功能</strong>：作者工具可视化、备份容量策略、内容扩展、额外模型服务、其他平台。</p>
+<h2 id="范围边界"><a href="#范围边界" class="headerlink" title="范围边界"></a>范围边界</h2><p>仅单机 MVP，不含账号、支付、联网同步、美术量产、完整章节。当前提供可运行文字交互界面。</p>

@@ -11,7 +11,28 @@
   <rights>All rights reserved 2026, Wind Dust</rights>
   <subtitle>行到水深处，坐看云起时</subtitle>
   <title>Wind Dust's Blog</title>
-  <updated>2026-10-20T03:20:55.187Z</updated>
+  <updated>2026-12-09T09:43:29.164Z</updated>
+  <entry>
+    <author>
+      <name>Wind Dust</name>
+    </author>
+    <category term="作品展示" scheme="https://yushanga.github.io/categories/works/"/>
+    <category term="Unity" scheme="https://yushanga.github.io/tagsF/Unity/"/>
+    <category term="AI" scheme="https://yushanga.github.io/tagsF/ai/"/>
+    <category term="规则怪谈" scheme="https://yushanga.github.io/tagsF/%E8%A7%84%E5%88%99%E6%80%AA%E8%B0%88/"/>
+    <category term="UGC" scheme="https://yushanga.github.io/tagsF/UGC/"/>
+    <category term="LLM" scheme="https://yushanga.github.io/tagsF/LLM/"/>
+    <category term="架构设计" scheme="https://yushanga.github.io/tagsF/architecture/"/>
+    <id>https://yushanga.github.io/2026/12/09/Demo/AIHorror/</id>
+    <link href="https://yushanga.github.io/2026/12/09/Demo/AIHorror/"/>
+    <published>2026-12-09T09:09:00.000Z</published>
+    <summary>
+      <![CDATA[<h1 id="AI-规则怪谈-UGC-项目"><a href="#AI-规则怪谈-UGC-项目" class="headerlink" title="AI 规则怪谈 UGC 项目"></a>AI 规则怪谈 UGC 项目</h1><blockquote>
+<p>仓库：<a]]>
+    </summary>
+    <title>AI 规则怪谈 UGC 项目</title>
+    <updated>2026-12-09T09:43:29.164Z</updated>
+  </entry>
   <entry>
     <author>
       <name>Wind Dust</name>
@@ -37,9 +58,9 @@
     <category term="游戏开发" scheme="https://yushanga.github.io/categories/game-dev/"/>
     <category term="Unity" scheme="https://yushanga.github.io/tagsF/Unity/"/>
     <category term="架构设计" scheme="https://yushanga.github.io/tagsF/architecture/"/>
-    <category term="性能优化" scheme="https://yushanga.github.io/tagsF/performance/"/>
     <category term="ECS" scheme="https://yushanga.github.io/tagsF/ECS/"/>
     <category term="游戏开发" scheme="https://yushanga.github.io/tagsF/game-dev/"/>
+    <category term="性能优化" scheme="https://yushanga.github.io/tagsF/performance/"/>
     <category term="DOTS" scheme="https://yushanga.github.io/tagsF/DOTS/"/>
     <id>https://yushanga.github.io/2026/07/02/Learn/FirstECS/</id>
     <link href="https://yushanga.github.io/2026/07/02/Learn/FirstECS/"/>
@@ -55,8 +76,8 @@
       <name>Wind Dust</name>
     </author>
     <category term="游戏开发" scheme="https://yushanga.github.io/categories/game-dev/"/>
-    <category term="MMO" scheme="https://yushanga.github.io/tagsF/MMO/"/>
     <category term="Unity" scheme="https://yushanga.github.io/tagsF/Unity/"/>
+    <category term="MMO" scheme="https://yushanga.github.io/tagsF/MMO/"/>
     <category term="SLG" scheme="https://yushanga.github.io/tagsF/SLG/"/>
     <category term="大地图流式加载" scheme="https://yushanga.github.io/tagsF/map-streaming/"/>
     <category term="AOI" scheme="https://yushanga.github.io/tagsF/AOI/"/>
@@ -77,8 +98,8 @@
       <name>Wind Dust</name>
     </author>
     <category term="游戏开发" scheme="https://yushanga.github.io/categories/game-dev/"/>
-    <category term="MMO" scheme="https://yushanga.github.io/tagsF/MMO/"/>
     <category term="Unity" scheme="https://yushanga.github.io/tagsF/Unity/"/>
+    <category term="MMO" scheme="https://yushanga.github.io/tagsF/MMO/"/>
     <category term="SLG" scheme="https://yushanga.github.io/tagsF/SLG/"/>
     <category term="大地图流式加载" scheme="https://yushanga.github.io/tagsF/map-streaming/"/>
     <category term="AOI" scheme="https://yushanga.github.io/tagsF/AOI/"/>
@@ -113,8 +134,8 @@
       <name>Wind Dust</name>
     </author>
     <category term="游戏开发" scheme="https://yushanga.github.io/categories/game-dev/"/>
-    <category term="MMO" scheme="https://yushanga.github.io/tagsF/MMO/"/>
     <category term="Unity" scheme="https://yushanga.github.io/tagsF/Unity/"/>
+    <category term="MMO" scheme="https://yushanga.github.io/tagsF/MMO/"/>
     <category term="SLG" scheme="https://yushanga.github.io/tagsF/SLG/"/>
     <category term="大地图流式加载" scheme="https://yushanga.github.io/tagsF/map-streaming/"/>
     <category term="AOI" scheme="https://yushanga.github.io/tagsF/AOI/"/>
@@ -168,10 +189,10 @@
     </author>
     <category term="作品展示" scheme="https://yushanga.github.io/categories/works/"/>
     <category term="Unity" scheme="https://yushanga.github.io/tagsF/Unity/"/>
+    <category term="架构设计" scheme="https://yushanga.github.io/tagsF/architecture/"/>
     <category term="框架" scheme="https://yushanga.github.io/tagsF/framework/"/>
     <category term="定时器" scheme="https://yushanga.github.io/tagsF/timer/"/>
     <category term="红点系统" scheme="https://yushanga.github.io/tagsF/red-dot/"/>
-    <category term="架构设计" scheme="https://yushanga.github.io/tagsF/architecture/"/>
     <id>https://yushanga.github.io/2024/06/02/Demo/MyFrams/</id>
     <link href="https://yushanga.github.io/2024/06/02/Demo/MyFrams/"/>
     <published>2024-06-02T11:57:40.000Z</published>
@@ -217,10 +238,10 @@
     </author>
     <category term="图形渲染" scheme="https://yushanga.github.io/categories/graphics/"/>
     <category term="Unity" scheme="https://yushanga.github.io/tagsF/Unity/"/>
+    <category term="性能优化" scheme="https://yushanga.github.io/tagsF/performance/"/>
     <category term="UGUI" scheme="https://yushanga.github.io/tagsF/UGUI/"/>
     <category term="DrawCall" scheme="https://yushanga.github.io/tagsF/DrawCall/"/>
     <category term="合批" scheme="https://yushanga.github.io/tagsF/batching/"/>
-    <category term="性能优化" scheme="https://yushanga.github.io/tagsF/performance/"/>
     <category term="Rebuild" scheme="https://yushanga.github.io/tagsF/Rebuild/"/>
     <category term="Rebatch" scheme="https://yushanga.github.io/tagsF/Rebatch/"/>
     <id>https://yushanga.github.io/2024/03/22/graphics/Drawcall/</id>
@@ -266,27 +287,8 @@
       <name>Wind Dust</name>
     </author>
     <category term="作品展示" scheme="https://yushanga.github.io/categories/works/"/>
-    <category term="ET框架" scheme="https://yushanga.github.io/tagsF/et-framework/"/>
-    <category term="MMO" scheme="https://yushanga.github.io/tagsF/MMO/"/>
-    <category term="分布式" scheme="https://yushanga.github.io/tagsF/distributed/"/>
-    <category term="游戏服务器" scheme="https://yushanga.github.io/tagsF/game-server/"/>
     <category term="Unity" scheme="https://yushanga.github.io/tagsF/Unity/"/>
-    <id>https://yushanga.github.io/2024/03/22/Demo/ETMMorpg/</id>
-    <link href="https://yushanga.github.io/2024/03/22/Demo/ETMMorpg/"/>
-    <published>2024-03-22T05:47:40.000Z</published>
-    <summary>
-      <![CDATA[<h1 id="基于-ET-框架的-MMO-项目架构笔记"><a href="#基于-ET-框架的-MMO-项目架构笔记" class="headerlink" title="基于 ET 框架的 MMO 项目架构笔记"></a>基于 ET 框架的 MMO]]>
-    </summary>
-    <title>基于 ET 框架的 MMO 项目架构笔记</title>
-    <updated>2026-09-27T04:02:14.982Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>Wind Dust</name>
-    </author>
-    <category term="作品展示" scheme="https://yushanga.github.io/categories/works/"/>
     <category term="ET框架" scheme="https://yushanga.github.io/tagsF/et-framework/"/>
-    <category term="Unity" scheme="https://yushanga.github.io/tagsF/Unity/"/>
     <category term="战斗系统" scheme="https://yushanga.github.io/tagsF/combat-system/"/>
     <category term="技能" scheme="https://yushanga.github.io/tagsF/skill/"/>
     <category term="Buff" scheme="https://yushanga.github.io/tagsF/Buff/"/>
@@ -305,9 +307,28 @@
       <name>Wind Dust</name>
     </author>
     <category term="作品展示" scheme="https://yushanga.github.io/categories/works/"/>
+    <category term="Unity" scheme="https://yushanga.github.io/tagsF/Unity/"/>
+    <category term="ET框架" scheme="https://yushanga.github.io/tagsF/et-framework/"/>
+    <category term="MMO" scheme="https://yushanga.github.io/tagsF/MMO/"/>
+    <category term="分布式" scheme="https://yushanga.github.io/tagsF/distributed/"/>
+    <category term="游戏服务器" scheme="https://yushanga.github.io/tagsF/game-server/"/>
+    <id>https://yushanga.github.io/2024/03/22/Demo/ETMMorpg/</id>
+    <link href="https://yushanga.github.io/2024/03/22/Demo/ETMMorpg/"/>
+    <published>2024-03-22T05:47:40.000Z</published>
+    <summary>
+      <![CDATA[<h1 id="基于-ET-框架的-MMO-项目架构笔记"><a href="#基于-ET-框架的-MMO-项目架构笔记" class="headerlink" title="基于 ET 框架的 MMO 项目架构笔记"></a>基于 ET 框架的 MMO]]>
+    </summary>
+    <title>基于 ET 框架的 MMO 项目架构笔记</title>
+    <updated>2026-09-27T04:02:14.982Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Wind Dust</name>
+    </author>
+    <category term="作品展示" scheme="https://yushanga.github.io/categories/works/"/>
+    <category term="Unity" scheme="https://yushanga.github.io/tagsF/Unity/"/>
     <category term="ET框架" scheme="https://yushanga.github.io/tagsF/et-framework/"/>
     <category term="游戏服务器" scheme="https://yushanga.github.io/tagsF/game-server/"/>
-    <category term="Unity" scheme="https://yushanga.github.io/tagsF/Unity/"/>
     <category term="放置类游戏" scheme="https://yushanga.github.io/tagsF/idle-game/"/>
     <category term="数值系统" scheme="https://yushanga.github.io/tagsF/numeric-system/"/>
     <id>https://yushanga.github.io/2022/04/17/Demo/WaitGame/</id>

@@ -4,6 +4,41 @@
   
     
     <entry>
+      <title>AI 规则怪谈 UGC 项目</title>
+      <link href="/2026/12/09/Demo/AIHorror/"/>
+      <url>/2026/12/09/Demo/AIHorror/</url>
+      
+        <content type="html"><![CDATA[<h1 id="AI-规则怪谈-UGC-项目"><a href="#AI-规则怪谈-UGC-项目" class="headerlink" title="AI 规则怪谈 UGC 项目"></a>AI 规则怪谈 UGC 项目</h1><blockquote><p>仓库：<a href="https://gitee.com/FengChen512/aihorror">https://gitee.com/FengChen512/aihorror</a><br>项目名：RuleHorrorGame<br>一个 Unity 制作的「AI 规则怪谈」UGC 文字交互游戏。</p></blockquote><h2 id="项目定位"><a href="#项目定位" class="headerlink" title="项目定位"></a>项目定位</h2><p>玩家在手机竖屏聊天界面里扮演角色，与由大模型驱动的 NPC 群聊求生、按「规则」行动；同时支持玩家自己创作副本、编辑剧本、由 AI 导入规则，形成完整的 UGC 闭环。</p><h2 id="核心玩法"><a href="#核心玩法" class="headerlink" title="核心玩法"></a>核心玩法</h2><ol><li>选择或复制副本 → 编辑预览 → 选择控制角色 → 确认保存 → 进入单频道聊天游戏。</li><li>上方是奇遇、当前目标与环境；下方是聊天、动态候选与自由输入。</li><li>每轮由模型结合被控角色性格、环境、已知信息、物品和最近事件<strong>动态生成候选</strong>，而非旧版固定选项列表。</li><li>规则怪谈内核：有「不得 &#x2F; 必须 &#x2F; 如果」规则，违规触发惩罚（首版支持 <code>eliminate</code>），裁判独立处理违规。</li></ol><h2 id="技术形态"><a href="#技术形态" class="headerlink" title="技术形态"></a>技术形态</h2><ul><li><strong>平台</strong>：Windows 单机文字交互 MVP（手机竖屏聊天 UI，720 逻辑宽 + 安全区）</li><li><strong>引擎</strong>：Unity（uGUI），可执行版 <code>Builds/Windows/AIHorror.exe</code></li><li><strong>规模</strong>：65 个 C# 文件，9 个程序集</li><li><strong>大模型</strong>：通过 <code>ILLMProvider</code> 抽象接入，模型名与端点以 <code>model.json</code> 为准，支持降级</li></ul><h2 id="架构分层"><a href="#架构分层" class="headerlink" title="架构分层"></a>架构分层</h2><p>依赖方向严格单向，底层不感知上层：</p><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line">Core.Common     数据契约 / 事件 / 序列化 / 输入校验</span><br><span class="line">    ↑</span><br><span class="line">Core.Rules      规则与处罚的唯一权威，只依赖 Common</span><br><span class="line">LLM             只依赖 Common，通过 ILLMProvider 替换模型服务</span><br><span class="line">    ↑</span><br><span class="line">Core.Environment   只应用已校验的环境提案</span><br><span class="line">Core.Dialogue      玩家控制 / 编排 / 降级 / 回合 / 记录 / 重放</span><br><span class="line">    ↑</span><br><span class="line">AIHorror.Gameplay  持有一局游戏的权威状态</span><br><span class="line">Parser             候选提取、独立编辑草稿</span><br><span class="line">SaveSystem         存档 / 历史索引 / 模板</span><br><span class="line">    ↑</span><br><span class="line">AIHorror.UI        uGUI 桌面交互与组合入口，只展示不执行惩罚</span><br></pre></td></tr></table></figure><p><strong>关键边界</strong>：LLM 不接收隐藏世界规则与真值，不能改写规则、NPC 生死或惩罚；模型只能生成环境事实，经校验并由程序应用后才进入裁判。相同已接受提案序列产生相同状态——确定性可重放。</p><h2 id="核心模块"><a href="#核心模块" class="headerlink" title="核心模块"></a>核心模块</h2><table><thead><tr><th>模块</th><th>职责</th></tr></thead><tbody><tr><td><code>AdventureSession</code></td><td>状态所有权、初始化、玩家入口、只读查询</td></tr><tr><td><code>NpcResponseRouter</code></td><td>纯规则：挑选回复者、按点名切分问题，不调模型、不写状态</td></tr><tr><td><code>DialogueContextBuilder</code></td><td>按 NPC &#x2F; 环境角色组织可见事件与提示词</td></tr><tr><td><code>NpcDialoguePolicy</code></td><td>拒绝未读文书内容断言与无依据的精确时间，限制模型重试</td></tr><tr><td><code>RuntimeEnvironmentAgent</code></td><td>校验环境提案，拒绝规则及线索内容的补写</td></tr><tr><td><code>RuleJudge</code></td><td>规则处罚唯一执行者</td></tr><tr><td><code>ScenarioCompilation</code></td><td>AI 剧本 → JSON 草稿，受 <code>script-compile-schema.json</code> 约束</td></tr><tr><td><code>ScenarioAuthoringRepository</code></td><td>剧情卡片 &#x2F; 草稿 &#x2F; 归档 &#x2F; 恢复的统一磁盘操作，不依赖 Unity</td></tr><tr><td><code>ReadingPlayback</code></td><td>逐条揭示队列节奏，纯逻辑可复用</td></tr><tr><td><code>AdventureAudit</code></td><td>关卡自检：可达性、单程门、出口、引用一致性</td></tr></tbody></table><h2 id="外部配置"><a href="#外部配置" class="headerlink" title="外部配置"></a>外部配置</h2><p><code>Assets/StreamingAssets/Config/</code> 下：</p><ul><li><code>model.json</code>：端点、模型、超时、系统提示词、降级话语</li><li><code>scenario.json</code>：副本、环境、NPC 姓名 &#x2F; 性格、规则、错误传闻</li><li><code>scenario-source.txt</code>：原创剧本与解析歧义样例</li><li><code>player-options-prompt.txt</code>：动态候选生成提示词</li><li><code>script-compile-schema.json</code>：AI 编译剧本的结构约束</li></ul><h2 id="存档与回放"><a href="#存档与回放" class="headerlink" title="存档与回放"></a>存档与回放</h2><ul><li>Windows 默认：<code>%USERPROFILE%/AppData/LocalLow/DefaultCompany/AIHorror/RuleHorror/</code></li><li><code>current.json</code> 只在确认阶段保存副本快照，运行时操作只留在本局内存</li><li>全量历史备份 + <code>backups.json</code> 索引，原子替换，不自动删除</li></ul><h2 id="当前进度"><a href="#当前进度" class="headerlink" title="当前进度"></a>当前进度</h2><p><strong>已完成</strong>：MVP 清单 T-01<del>T-12、P0-1</del>P0-9、C1~C7 均已实现并验收。</p><p><strong>验证门禁</strong>（2026-11-30 起）：以 <code>dotnet build</code> + Unity 脚本编译 0 error 为准；重新打包 EXE 不再作为验证步骤，运行期验证属可选补充。</p><p><strong>仍待补运行期证据</strong>：</p><ol><li>草稿重启恢复、已删除剧情找回（<code>-ugcSmoke</code> 未实际跑通）</li><li>团结项目常规包解析（<code>path ... undefined</code> 报错）</li><li>UI 自适应专项（Redmi Note 7 主界面文字 &#x2F; 返回按钮重叠已修代码，缺修正后截图）</li><li>竖屏实机交互（真实触屏 &#x2F; 软键盘 &#x2F; 中文输入法）</li><li>长会话与多人性能（数百条消息 &#x2F; 大量 NPC 未量测）</li></ol><p><strong>后续功能</strong>：作者工具可视化、备份容量策略、内容扩展、额外模型服务、其他平台。</p><h2 id="范围边界"><a href="#范围边界" class="headerlink" title="范围边界"></a>范围边界</h2><p>仅单机 MVP，不含账号、支付、联网同步、美术量产、完整章节。当前提供可运行文字交互界面。</p>]]></content>
+      
+      
+      <categories>
+          
+          <category> 作品展示 </category>
+          
+      </categories>
+      
+      
+        <tags>
+            
+            <tag> Unity </tag>
+            
+            <tag> AI </tag>
+            
+            <tag> 规则怪谈 </tag>
+            
+            <tag> UGC </tag>
+            
+            <tag> LLM </tag>
+            
+            <tag> 架构设计 </tag>
+            
+        </tags>
+      
+    </entry>
+    
+    
+    
+    <entry>
       <title>AI 使用建议：写给 Unity 程序员（2026 版）</title>
       <link href="/2026/10/17/Learn/AIForUnityProgrammers/"/>
       <url>/2026/10/17/Learn/AIForUnityProgrammers/</url>
@@ -55,11 +90,11 @@
             
             <tag> 架构设计 </tag>
             
-            <tag> 性能优化 </tag>
-            
             <tag> ECS </tag>
             
             <tag> 游戏开发 </tag>
+            
+            <tag> 性能优化 </tag>
             
             <tag> DOTS </tag>
             
@@ -86,9 +121,9 @@
       
         <tags>
             
-            <tag> MMO </tag>
-            
             <tag> Unity </tag>
+            
+            <tag> MMO </tag>
             
             <tag> SLG </tag>
             
@@ -125,9 +160,9 @@
       
         <tags>
             
-            <tag> MMO </tag>
-            
             <tag> Unity </tag>
+            
+            <tag> MMO </tag>
             
             <tag> SLG </tag>
             
@@ -160,9 +195,9 @@
       
         <tags>
             
-            <tag> MMO </tag>
-            
             <tag> Unity </tag>
+            
+            <tag> MMO </tag>
             
             <tag> SLG </tag>
             
@@ -253,13 +288,13 @@
             
             <tag> Unity </tag>
             
+            <tag> 架构设计 </tag>
+            
             <tag> 框架 </tag>
             
             <tag> 定时器 </tag>
             
             <tag> 红点系统 </tag>
-            
-            <tag> 架构设计 </tag>
             
         </tags>
       
@@ -330,13 +365,13 @@
             
             <tag> Unity </tag>
             
+            <tag> 性能优化 </tag>
+            
             <tag> UGUI </tag>
             
             <tag> DrawCall </tag>
             
             <tag> 合批 </tag>
-            
-            <tag> 性能优化 </tag>
             
             <tag> Rebuild </tag>
             
@@ -387,39 +422,6 @@
     
     
     <entry>
-      <title>基于 ET 框架的 MMO 项目架构笔记</title>
-      <link href="/2024/03/22/Demo/ETMMorpg/"/>
-      <url>/2024/03/22/Demo/ETMMorpg/</url>
-      
-        <content type="html"><![CDATA[<h1 id="基于-ET-框架的-MMO-项目架构笔记"><a href="#基于-ET-框架的-MMO-项目架构笔记" class="headerlink" title="基于 ET 框架的 MMO 项目架构笔记"></a>基于 ET 框架的 MMO 项目架构笔记</h1><blockquote><p>一款基于 <a href="https://github.com/egametang/ET">ET</a>（Entity Technology）框架的 MMO 实践项目。ET 是国产开源的双端游戏框架，采用 <strong>Actor 模型 + 组件化 + 分布式</strong> 的设计，服务端与客户端共用同一套 C# 代码，非常适合中小团队搭建 MMO &#x2F; MMORPG。</p></blockquote><ul><li><strong>仓库地址</strong>：<a href="https://gitee.com/FengChen512/etmomrpg">gitee.com&#x2F;FengChen512&#x2F;etmomrpg</a></li></ul><hr><h2 id="项目概述"><a href="#项目概述" class="headerlink" title="项目概述"></a>项目概述</h2><p>MMO 相比单机或休闲游戏，核心难点在于<strong>服务器需要同时承载大量在线玩家、维持一套可信的世界状态、并保证客户端与服务端的一致</strong>。本项目用 ET 搭建了从「登录 → 网关 → 角色 → 战斗&#x2F;场景」的完整闭环，重点实践了服务端的分布式拆分与客户端的基础操作手感。</p><p>整体流程可概括为：</p><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">客户端 → 登录服务器(认证) → 网关(维持连接) → 排队(限流) → 世界/战斗服务(逻辑) → 客户端(渲染 + 输入)</span><br></pre></td></tr></table></figure><hr><h2 id="服务端核心模块"><a href="#服务端核心模块" class="headerlink" title="服务端核心模块"></a>服务端核心模块</h2><h3 id="1-分布式服务器"><a href="#1-分布式服务器" class="headerlink" title="1. 分布式服务器"></a>1. 分布式服务器</h3><p>单进程服务器存在天然的<strong>承载上限</strong>与<strong>单点故障</strong>风险。ET 的分布式思路是把一个”大世界”拆成多个职责单一的进程，彼此通过内部消息通信，对外表现为一个整体。</p><p>本项目按职责划分了登录、网关、世界、战斗等进程：</p><table><thead><tr><th>进程</th><th>职责</th></tr></thead><tbody><tr><td>登录服务器</td><td>账号认证、发放入场凭证</td></tr><tr><td>网关服务器</td><td>维持客户端长连接、消息路由</td></tr><tr><td>世界服务器</td><td>场景&#x2F;角色&#x2F;世界状态逻辑</td></tr><tr><td>战斗服务器</td><td>战斗结算等高算力模块</td></tr></tbody></table><p><strong>要点</strong>：进程间通信必须<strong>无状态化</strong>、可横向扩容，这样才能在开服高峰时通过加机器扛住流量。</p><h3 id="2-登录模块"><a href="#2-登录模块" class="headerlink" title="2. 登录模块"></a>2. 登录模块</h3><p>登录是玩家的第一道门，也是最容易被攻击&#x2F;压垮的入口。标准流程：</p><ol><li>客户端连接网关，发起登录请求；</li><li>登录服务器校验账号密码（或第三方 token）；</li><li>校验通过后，生成<strong>会话凭证</strong>并绑定该客户端；</li><li>将客户端<strong>分流到指定网关&#x2F;世界服</strong>，完成入场。</li></ol><p><strong>设计考量</strong>：登录阶段不应承载游戏逻辑，越轻越好；凭证要有<strong>时效性</strong>并防止重放&#x2F;伪造。</p><p>▎真实代码（<code>Server/Hotfix/Demo/Login/Realm/Handler/C2R_AccountLoginHandler.cs</code> 精简）</p><p>登录 handler 里做了三件事：<strong>按账号 hash 分配到对应 Realm 进程</strong>（天然做负载均衡）、<strong>协程锁防重复登录</strong>、<strong>密码校验（开发模式自动注册）</strong>：</p><figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 1. 账号 hash 取模，把登录请求路由到指定的 Realm 进程</span></span><br><span class="line"><span class="built_in">int</span> modCount = (<span class="built_in">int</span>)((<span class="built_in">ulong</span>)request.Account.GetLongHashCode()</span><br><span class="line">    % (<span class="built_in">uint</span>)StartSceneConfigCategory.Instance.Realms.Count);</span><br><span class="line"><span class="keyword">if</span> (session.DomainScene().InstanceId</span><br><span class="line">    != StartSceneConfigCategory.Instance.Realms[modCount].InstanceId)</span><br><span class="line">&#123;</span><br><span class="line">    response.Error = ErrorCode.ERR_RealmAdressError;  <span class="comment">// 请求落在错误的 Realm</span></span><br><span class="line">    reply(); session.DisConnect().Coroutine(); <span class="keyword">return</span>;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// 2. 协程锁 + 数据库查询，防同一账号并发登录</span></span><br><span class="line"><span class="keyword">using</span> (<span class="keyword">await</span> CoroutineLockComponent.Instance.Wait(</span><br><span class="line">        CoroutineLockType.AccountLogin, account.GetLongHashCode()))</span><br><span class="line">&#123;</span><br><span class="line">    <span class="keyword">var</span> list = <span class="keyword">await</span> session.GetDirectDb().Query&lt;AccountDB&gt;(db =&gt; db.Account == account);</span><br><span class="line">    <span class="keyword">if</span> (list.Count &gt; <span class="number">0</span>) accountDB = list[<span class="number">0</span>];</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 正式模式严格校验；开发模式首次登录自动建号</span></span><br><span class="line">    <span class="keyword">if</span> (Game.Options.Develop == <span class="number">0</span>)</span><br><span class="line">    &#123;</span><br><span class="line">        <span class="keyword">if</span> (accountDB == <span class="literal">null</span>) &#123; response.Error = ErrorCode.Err_Login_AccountNotExist; reply(); <span class="keyword">return</span>; &#125;</span><br><span class="line">        <span class="keyword">if</span> (accountDB.Password != request.Password) &#123; response.Error = ErrorCode.Err_Login_PassWordWrong; reply(); <span class="keyword">return</span>; &#125;</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="comment">// 校验通过 → 挂 RealmAccountComponent，后续发凭证、分网关</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure><p>关键点：<strong>取模路由</strong>让 Realm 进程可水平扩展；<strong>CoroutineLock</strong> 保证同一账号的登录串行，避免重复&#x2F;顶号竞态。</p><h3 id="3-网关处理"><a href="#3-网关处理" class="headerlink" title="3. 网关处理"></a>3. 网关处理</h3><p>网关是所有客户端连接的”总闸”，职责包括：</p><ul><li><strong>维持连接</strong>：长连接的生命周期管理、心跳检测；</li><li><strong>消息路由</strong>：把客户端的请求转发给对应逻辑服务器，再把响应回传；</li><li><strong>Session 管理</strong>：客户端 ↔ 服务器的映射关系，登出&#x2F;断线时的清理。</li></ul><p>网关做的是<strong>转发</strong>而非<strong>逻辑</strong>，因此可以多开、水平扩展，是分布式架构的”薄层”。</p><h3 id="4-排队服务器"><a href="#4-排队服务器" class="headerlink" title="4. 排队服务器"></a>4. 排队服务器</h3><p>开服&#x2F;活动高峰时玩家涌入，若所有逻辑服务器直接放行，会瞬间被打垮。排队服务器的作用是<strong>限流缓冲</strong>：</p><ul><li>维护一个入场队列，超过承载上限的玩家进入排队；</li><li>按队列顺序、结合负载动态放行；</li><li>对玩家展示”排队人数&#x2F;预计等待”，缓解焦虑。</li></ul><p><strong>要点</strong>：排队要<strong>无状态可水平扩展</strong>，放行策略要平滑，避免”一拥而上”。</p><p>▎真实代码（<code>Server/Hotfix/Demo/Login/Queue/Handler/G2Queue_EnqueueHandler.cs</code>）</p><p>网关把玩家请求转发给排队服，排队服判定是否入队，并回传排队人数与我的位置：</p><figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title">G2Queue_EnqueueHandler</span> : <span class="title">AMActorRpcHandler</span>&lt;<span class="title">Scene</span>, <span class="title">G2Queue_Enqueue</span>, <span class="title">Queue2G_Enqueue</span>&gt;</span><br><span class="line">&#123;</span><br><span class="line">    <span class="function"><span class="keyword">protected</span> <span class="keyword">override</span> <span class="keyword">async</span> ETTask <span class="title">Run</span>(<span class="params">Scene scene, G2Queue_Enqueue request,</span></span></span><br><span class="line"><span class="params"><span class="function">        Queue2G_Enqueue response, Action reply</span>)</span></span><br><span class="line">    &#123;</span><br><span class="line">        QueueMgrComponent queueMgrComponent = scene.GetComponent&lt;QueueMgrComponent&gt;();</span><br><span class="line">        <span class="keyword">if</span> (queueMgrComponent.TryEnterQueue(request.Account, request.UnitId, request.GateActorId))</span><br><span class="line">        &#123;</span><br><span class="line">            response.NeedQueue = <span class="literal">true</span>;                       <span class="comment">// 需要排队</span></span><br><span class="line">            response.Count = queueMgrComponent.Queue.Count;  <span class="comment">// 当前排队人数</span></span><br><span class="line">            response.Index = queueMgrComponent.GetIndex(request.UnitId); <span class="comment">// 我在队列中的位置</span></span><br><span class="line">        &#125;</span><br><span class="line">        reply();</span><br><span class="line">        <span class="keyword">await</span> ETTask.CompletedTask;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure><p>排队服作为<strong>独立进程</strong>（<code>SceneType.Queue</code>）承接入队&#x2F;取消&#x2F;更新等 RPC，网关与地图服通过 <code>Queue2G_EnterMap</code> 等消息协调放行，实现峰值限流与平滑入场。</p><h3 id="5-角色创建"><a href="#5-角色创建" class="headerlink" title="5. 角色创建"></a>5. 角色创建</h3><p>角色是玩家在游戏世界中的”身份载体”。创建流程涉及：</p><ul><li>角色数据建模（名字、外观、属性、起始装备等）；</li><li>与数据库交互（<strong>建号唯一性</strong>校验、持久化）；</li><li>创建成功后，将角色数据同步到世界服务器，玩家以该角色进入世界。</li></ul><p><strong>要点</strong>：角色名唯一性要在数据库层面加约束，避免并发重复；角色数据应独立于账号，支持多角色。</p><p>▎真实代码（<code>Server/Hotfix/Demo/Login/RoleInfo/Handler/C2G_CreatRoleHandler.cs</code> 精简）</p><p>角色创建在网关层校验身份后，调 <strong>Name 场景</strong>做全局重名校验，再生成 UnitId 并落库：</p><figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 1. 校验网关用户与区服数据</span></span><br><span class="line">GateUSer gateUSer = session.GetComponent&lt;SessionUserComponent&gt;()?.USer;</span><br><span class="line"><span class="keyword">if</span> (gateUSer == <span class="literal">null</span>) &#123; response.Error = ErrorCode.ERR_Login_NoneGateUser; reply(); <span class="keyword">return</span>; &#125;</span><br><span class="line">AccountZoneDB accountDB = gateUSer.GetComponent&lt;AccountZoneDB&gt;();</span><br><span class="line"><span class="keyword">if</span> (accountDB == <span class="literal">null</span>) &#123; response.Error = ErrorCode.ERR_Login_NoneAccountZone; reply(); <span class="keyword">return</span>; &#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// 2. 生成新 UnitId，调用独立的 Name 场景校验角色名唯一性</span></span><br><span class="line"><span class="built_in">long</span> unitId = IdGenerater.Instance.GenerateUnitId(accountDB.LoginZoneId);</span><br><span class="line">Name2G_CheckName check = (Name2G_CheckName)<span class="keyword">await</span> MessageHelper.CallActor(accountDB.LoginZoneId,</span><br><span class="line">    SceneType.Name, <span class="keyword">new</span> G2Name_CheckName() &#123; Name = request.name, UnitId = unitId &#125;);</span><br><span class="line"><span class="keyword">if</span> (check.Error != ErrorCode.ERR_Success) &#123; response.Error = check.Error; reply(); <span class="keyword">return</span>; &#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// 3. 落库保存角色（账号下可挂多个角色）</span></span><br><span class="line">RoleInfoDB roleInfoDB = accountDB.AddChildWithId&lt;RoleInfoDB&gt;(unitId);</span><br><span class="line">roleInfoDB.Name = request.name;</span><br><span class="line">roleInfoDB.Level = <span class="number">1</span>;</span><br><span class="line"><span class="keyword">await</span> session.GetDirectDb().Save(roleInfoDB);</span><br></pre></td></tr></table></figure><p><strong>名字唯一性</strong>没有在网关本地查表，而是调用 <code>SceneType.Name</code> 这个<strong>独立 Name 进程</strong>做跨服校验——避免分布式环境下并发重复取名。</p><h3 id="6-服务端导航数据"><a href="#6-服务端导航数据" class="headerlink" title="6. 服务端导航数据"></a>6. 服务端导航数据</h3><p>在 MMO 中，<strong>服务器需要掌握可移动区域数据</strong>，用于校验移动合法性（防作弊）。本项目在服务端维护导航&#x2F;阻挡数据：</p><ul><li>服务端加载并维护<strong>地图阻挡数据 &#x2F; 寻路网格</strong>；</li><li>客户端移动请求到达后，服务端校验目标点是否合法、路径是否可达；</li><li>通过校验才广播位置更新，保证<strong>服务器权威</strong>。</li></ul><p><strong>要点</strong>：阻挡数据应在服务器端校验，不能信任客户端自报坐标；数据规模大时需做分区&#x2F;流式处理。</p><hr><h2 id="客户端核心模块"><a href="#客户端核心模块" class="headerlink" title="客户端核心模块"></a>客户端核心模块</h2><h3 id="7-客户端-UI"><a href="#7-客户端-UI" class="headerlink" title="7. 客户端 UI"></a>7. 客户端 UI</h3><ul><li>基于 <strong>UI 框架</strong>（ET 自带 UI 组件化 + 基于消息驱动的 UI 状态管理）；</li><li>将登录、创建角色、主城等界面按模块拆分，UI 逻辑与业务解耦；</li><li>通过消息&#x2F;事件驱动 UI 刷新，避免直接对象引用造成的强耦合。</li></ul><h3 id="8-Touch-移动按钮与摄像机跟随"><a href="#8-Touch-移动按钮与摄像机跟随" class="headerlink" title="8. Touch 移动按钮与摄像机跟随"></a>8. Touch 移动按钮与摄像机跟随</h3><p>移动手感是 MMO 客户端体验的基础，本项目实现了<strong>虚拟摇杆（Touch 移动）<strong>与</strong>摄像机跟随</strong>：</p><ul><li><strong>虚拟摇杆</strong>：监听触摸&#x2F;拖拽，把摇杆偏移量换算成移动方向与速度，驱动角色移动并上报服务器；</li><li><strong>摄像机跟随</strong>：相机平滑跟随主角，处理旋转、缩放、碰撞避让，避免穿模。</li></ul><p><strong>要点</strong>：客户端移动做<strong>本地预测</strong>保证手感，同时与服务端权威位置做<strong>插值平滑</strong>，避免抖跳。</p><hr><h2 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h2><p>这套 MMO 骨架覆盖了<strong>登录、网关、排队、角色、服务器权威移动、客户端操作</strong>的完整链路。对于想入门”分布式游戏服务器 + 双端”的开发者，以 ET 为骨架、按上述模块逐个落地，是一条很清晰的实践路径。</p><p>后续可以继续完善的方向：战斗结算上服务器、AOI 视野管理、技能&#x2F; Buff 系统、持久化与存档、压测与扩容。</p><blockquote><p>更多作品见：<a href="/2022/04/07/Demo/">本人作品</a></p></blockquote>]]></content>
-      
-      
-      <categories>
-          
-          <category> 作品展示 </category>
-          
-      </categories>
-      
-      
-        <tags>
-            
-            <tag> ET框架 </tag>
-            
-            <tag> MMO </tag>
-            
-            <tag> 分布式 </tag>
-            
-            <tag> 游戏服务器 </tag>
-            
-            <tag> Unity </tag>
-            
-        </tags>
-      
-    </entry>
-    
-    
-    
-    <entry>
       <title>基于 ET 的双端战斗系统</title>
       <link href="/2024/03/22/Demo/ETSkill/"/>
       <url>/2024/03/22/Demo/ETSkill/</url>
@@ -436,9 +438,9 @@
       
         <tags>
             
-            <tag> ET框架 </tag>
-            
             <tag> Unity </tag>
+            
+            <tag> ET框架 </tag>
             
             <tag> 战斗系统 </tag>
             
@@ -447,6 +449,39 @@
             <tag> Buff </tag>
             
             <tag> 双端 </tag>
+            
+        </tags>
+      
+    </entry>
+    
+    
+    
+    <entry>
+      <title>基于 ET 框架的 MMO 项目架构笔记</title>
+      <link href="/2024/03/22/Demo/ETMMorpg/"/>
+      <url>/2024/03/22/Demo/ETMMorpg/</url>
+      
+        <content type="html"><![CDATA[<h1 id="基于-ET-框架的-MMO-项目架构笔记"><a href="#基于-ET-框架的-MMO-项目架构笔记" class="headerlink" title="基于 ET 框架的 MMO 项目架构笔记"></a>基于 ET 框架的 MMO 项目架构笔记</h1><blockquote><p>一款基于 <a href="https://github.com/egametang/ET">ET</a>（Entity Technology）框架的 MMO 实践项目。ET 是国产开源的双端游戏框架，采用 <strong>Actor 模型 + 组件化 + 分布式</strong> 的设计，服务端与客户端共用同一套 C# 代码，非常适合中小团队搭建 MMO &#x2F; MMORPG。</p></blockquote><ul><li><strong>仓库地址</strong>：<a href="https://gitee.com/FengChen512/etmomrpg">gitee.com&#x2F;FengChen512&#x2F;etmomrpg</a></li></ul><hr><h2 id="项目概述"><a href="#项目概述" class="headerlink" title="项目概述"></a>项目概述</h2><p>MMO 相比单机或休闲游戏，核心难点在于<strong>服务器需要同时承载大量在线玩家、维持一套可信的世界状态、并保证客户端与服务端的一致</strong>。本项目用 ET 搭建了从「登录 → 网关 → 角色 → 战斗&#x2F;场景」的完整闭环，重点实践了服务端的分布式拆分与客户端的基础操作手感。</p><p>整体流程可概括为：</p><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">客户端 → 登录服务器(认证) → 网关(维持连接) → 排队(限流) → 世界/战斗服务(逻辑) → 客户端(渲染 + 输入)</span><br></pre></td></tr></table></figure><hr><h2 id="服务端核心模块"><a href="#服务端核心模块" class="headerlink" title="服务端核心模块"></a>服务端核心模块</h2><h3 id="1-分布式服务器"><a href="#1-分布式服务器" class="headerlink" title="1. 分布式服务器"></a>1. 分布式服务器</h3><p>单进程服务器存在天然的<strong>承载上限</strong>与<strong>单点故障</strong>风险。ET 的分布式思路是把一个”大世界”拆成多个职责单一的进程，彼此通过内部消息通信，对外表现为一个整体。</p><p>本项目按职责划分了登录、网关、世界、战斗等进程：</p><table><thead><tr><th>进程</th><th>职责</th></tr></thead><tbody><tr><td>登录服务器</td><td>账号认证、发放入场凭证</td></tr><tr><td>网关服务器</td><td>维持客户端长连接、消息路由</td></tr><tr><td>世界服务器</td><td>场景&#x2F;角色&#x2F;世界状态逻辑</td></tr><tr><td>战斗服务器</td><td>战斗结算等高算力模块</td></tr></tbody></table><p><strong>要点</strong>：进程间通信必须<strong>无状态化</strong>、可横向扩容，这样才能在开服高峰时通过加机器扛住流量。</p><h3 id="2-登录模块"><a href="#2-登录模块" class="headerlink" title="2. 登录模块"></a>2. 登录模块</h3><p>登录是玩家的第一道门，也是最容易被攻击&#x2F;压垮的入口。标准流程：</p><ol><li>客户端连接网关，发起登录请求；</li><li>登录服务器校验账号密码（或第三方 token）；</li><li>校验通过后，生成<strong>会话凭证</strong>并绑定该客户端；</li><li>将客户端<strong>分流到指定网关&#x2F;世界服</strong>，完成入场。</li></ol><p><strong>设计考量</strong>：登录阶段不应承载游戏逻辑，越轻越好；凭证要有<strong>时效性</strong>并防止重放&#x2F;伪造。</p><p>▎真实代码（<code>Server/Hotfix/Demo/Login/Realm/Handler/C2R_AccountLoginHandler.cs</code> 精简）</p><p>登录 handler 里做了三件事：<strong>按账号 hash 分配到对应 Realm 进程</strong>（天然做负载均衡）、<strong>协程锁防重复登录</strong>、<strong>密码校验（开发模式自动注册）</strong>：</p><figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 1. 账号 hash 取模，把登录请求路由到指定的 Realm 进程</span></span><br><span class="line"><span class="built_in">int</span> modCount = (<span class="built_in">int</span>)((<span class="built_in">ulong</span>)request.Account.GetLongHashCode()</span><br><span class="line">    % (<span class="built_in">uint</span>)StartSceneConfigCategory.Instance.Realms.Count);</span><br><span class="line"><span class="keyword">if</span> (session.DomainScene().InstanceId</span><br><span class="line">    != StartSceneConfigCategory.Instance.Realms[modCount].InstanceId)</span><br><span class="line">&#123;</span><br><span class="line">    response.Error = ErrorCode.ERR_RealmAdressError;  <span class="comment">// 请求落在错误的 Realm</span></span><br><span class="line">    reply(); session.DisConnect().Coroutine(); <span class="keyword">return</span>;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// 2. 协程锁 + 数据库查询，防同一账号并发登录</span></span><br><span class="line"><span class="keyword">using</span> (<span class="keyword">await</span> CoroutineLockComponent.Instance.Wait(</span><br><span class="line">        CoroutineLockType.AccountLogin, account.GetLongHashCode()))</span><br><span class="line">&#123;</span><br><span class="line">    <span class="keyword">var</span> list = <span class="keyword">await</span> session.GetDirectDb().Query&lt;AccountDB&gt;(db =&gt; db.Account == account);</span><br><span class="line">    <span class="keyword">if</span> (list.Count &gt; <span class="number">0</span>) accountDB = list[<span class="number">0</span>];</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 正式模式严格校验；开发模式首次登录自动建号</span></span><br><span class="line">    <span class="keyword">if</span> (Game.Options.Develop == <span class="number">0</span>)</span><br><span class="line">    &#123;</span><br><span class="line">        <span class="keyword">if</span> (accountDB == <span class="literal">null</span>) &#123; response.Error = ErrorCode.Err_Login_AccountNotExist; reply(); <span class="keyword">return</span>; &#125;</span><br><span class="line">        <span class="keyword">if</span> (accountDB.Password != request.Password) &#123; response.Error = ErrorCode.Err_Login_PassWordWrong; reply(); <span class="keyword">return</span>; &#125;</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="comment">// 校验通过 → 挂 RealmAccountComponent，后续发凭证、分网关</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure><p>关键点：<strong>取模路由</strong>让 Realm 进程可水平扩展；<strong>CoroutineLock</strong> 保证同一账号的登录串行，避免重复&#x2F;顶号竞态。</p><h3 id="3-网关处理"><a href="#3-网关处理" class="headerlink" title="3. 网关处理"></a>3. 网关处理</h3><p>网关是所有客户端连接的”总闸”，职责包括：</p><ul><li><strong>维持连接</strong>：长连接的生命周期管理、心跳检测；</li><li><strong>消息路由</strong>：把客户端的请求转发给对应逻辑服务器，再把响应回传；</li><li><strong>Session 管理</strong>：客户端 ↔ 服务器的映射关系，登出&#x2F;断线时的清理。</li></ul><p>网关做的是<strong>转发</strong>而非<strong>逻辑</strong>，因此可以多开、水平扩展，是分布式架构的”薄层”。</p><h3 id="4-排队服务器"><a href="#4-排队服务器" class="headerlink" title="4. 排队服务器"></a>4. 排队服务器</h3><p>开服&#x2F;活动高峰时玩家涌入，若所有逻辑服务器直接放行，会瞬间被打垮。排队服务器的作用是<strong>限流缓冲</strong>：</p><ul><li>维护一个入场队列，超过承载上限的玩家进入排队；</li><li>按队列顺序、结合负载动态放行；</li><li>对玩家展示”排队人数&#x2F;预计等待”，缓解焦虑。</li></ul><p><strong>要点</strong>：排队要<strong>无状态可水平扩展</strong>，放行策略要平滑，避免”一拥而上”。</p><p>▎真实代码（<code>Server/Hotfix/Demo/Login/Queue/Handler/G2Queue_EnqueueHandler.cs</code>）</p><p>网关把玩家请求转发给排队服，排队服判定是否入队，并回传排队人数与我的位置：</p><figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title">G2Queue_EnqueueHandler</span> : <span class="title">AMActorRpcHandler</span>&lt;<span class="title">Scene</span>, <span class="title">G2Queue_Enqueue</span>, <span class="title">Queue2G_Enqueue</span>&gt;</span><br><span class="line">&#123;</span><br><span class="line">    <span class="function"><span class="keyword">protected</span> <span class="keyword">override</span> <span class="keyword">async</span> ETTask <span class="title">Run</span>(<span class="params">Scene scene, G2Queue_Enqueue request,</span></span></span><br><span class="line"><span class="params"><span class="function">        Queue2G_Enqueue response, Action reply</span>)</span></span><br><span class="line">    &#123;</span><br><span class="line">        QueueMgrComponent queueMgrComponent = scene.GetComponent&lt;QueueMgrComponent&gt;();</span><br><span class="line">        <span class="keyword">if</span> (queueMgrComponent.TryEnterQueue(request.Account, request.UnitId, request.GateActorId))</span><br><span class="line">        &#123;</span><br><span class="line">            response.NeedQueue = <span class="literal">true</span>;                       <span class="comment">// 需要排队</span></span><br><span class="line">            response.Count = queueMgrComponent.Queue.Count;  <span class="comment">// 当前排队人数</span></span><br><span class="line">            response.Index = queueMgrComponent.GetIndex(request.UnitId); <span class="comment">// 我在队列中的位置</span></span><br><span class="line">        &#125;</span><br><span class="line">        reply();</span><br><span class="line">        <span class="keyword">await</span> ETTask.CompletedTask;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure><p>排队服作为<strong>独立进程</strong>（<code>SceneType.Queue</code>）承接入队&#x2F;取消&#x2F;更新等 RPC，网关与地图服通过 <code>Queue2G_EnterMap</code> 等消息协调放行，实现峰值限流与平滑入场。</p><h3 id="5-角色创建"><a href="#5-角色创建" class="headerlink" title="5. 角色创建"></a>5. 角色创建</h3><p>角色是玩家在游戏世界中的”身份载体”。创建流程涉及：</p><ul><li>角色数据建模（名字、外观、属性、起始装备等）；</li><li>与数据库交互（<strong>建号唯一性</strong>校验、持久化）；</li><li>创建成功后，将角色数据同步到世界服务器，玩家以该角色进入世界。</li></ul><p><strong>要点</strong>：角色名唯一性要在数据库层面加约束，避免并发重复；角色数据应独立于账号，支持多角色。</p><p>▎真实代码（<code>Server/Hotfix/Demo/Login/RoleInfo/Handler/C2G_CreatRoleHandler.cs</code> 精简）</p><p>角色创建在网关层校验身份后，调 <strong>Name 场景</strong>做全局重名校验，再生成 UnitId 并落库：</p><figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 1. 校验网关用户与区服数据</span></span><br><span class="line">GateUSer gateUSer = session.GetComponent&lt;SessionUserComponent&gt;()?.USer;</span><br><span class="line"><span class="keyword">if</span> (gateUSer == <span class="literal">null</span>) &#123; response.Error = ErrorCode.ERR_Login_NoneGateUser; reply(); <span class="keyword">return</span>; &#125;</span><br><span class="line">AccountZoneDB accountDB = gateUSer.GetComponent&lt;AccountZoneDB&gt;();</span><br><span class="line"><span class="keyword">if</span> (accountDB == <span class="literal">null</span>) &#123; response.Error = ErrorCode.ERR_Login_NoneAccountZone; reply(); <span class="keyword">return</span>; &#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// 2. 生成新 UnitId，调用独立的 Name 场景校验角色名唯一性</span></span><br><span class="line"><span class="built_in">long</span> unitId = IdGenerater.Instance.GenerateUnitId(accountDB.LoginZoneId);</span><br><span class="line">Name2G_CheckName check = (Name2G_CheckName)<span class="keyword">await</span> MessageHelper.CallActor(accountDB.LoginZoneId,</span><br><span class="line">    SceneType.Name, <span class="keyword">new</span> G2Name_CheckName() &#123; Name = request.name, UnitId = unitId &#125;);</span><br><span class="line"><span class="keyword">if</span> (check.Error != ErrorCode.ERR_Success) &#123; response.Error = check.Error; reply(); <span class="keyword">return</span>; &#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// 3. 落库保存角色（账号下可挂多个角色）</span></span><br><span class="line">RoleInfoDB roleInfoDB = accountDB.AddChildWithId&lt;RoleInfoDB&gt;(unitId);</span><br><span class="line">roleInfoDB.Name = request.name;</span><br><span class="line">roleInfoDB.Level = <span class="number">1</span>;</span><br><span class="line"><span class="keyword">await</span> session.GetDirectDb().Save(roleInfoDB);</span><br></pre></td></tr></table></figure><p><strong>名字唯一性</strong>没有在网关本地查表，而是调用 <code>SceneType.Name</code> 这个<strong>独立 Name 进程</strong>做跨服校验——避免分布式环境下并发重复取名。</p><h3 id="6-服务端导航数据"><a href="#6-服务端导航数据" class="headerlink" title="6. 服务端导航数据"></a>6. 服务端导航数据</h3><p>在 MMO 中，<strong>服务器需要掌握可移动区域数据</strong>，用于校验移动合法性（防作弊）。本项目在服务端维护导航&#x2F;阻挡数据：</p><ul><li>服务端加载并维护<strong>地图阻挡数据 &#x2F; 寻路网格</strong>；</li><li>客户端移动请求到达后，服务端校验目标点是否合法、路径是否可达；</li><li>通过校验才广播位置更新，保证<strong>服务器权威</strong>。</li></ul><p><strong>要点</strong>：阻挡数据应在服务器端校验，不能信任客户端自报坐标；数据规模大时需做分区&#x2F;流式处理。</p><hr><h2 id="客户端核心模块"><a href="#客户端核心模块" class="headerlink" title="客户端核心模块"></a>客户端核心模块</h2><h3 id="7-客户端-UI"><a href="#7-客户端-UI" class="headerlink" title="7. 客户端 UI"></a>7. 客户端 UI</h3><ul><li>基于 <strong>UI 框架</strong>（ET 自带 UI 组件化 + 基于消息驱动的 UI 状态管理）；</li><li>将登录、创建角色、主城等界面按模块拆分，UI 逻辑与业务解耦；</li><li>通过消息&#x2F;事件驱动 UI 刷新，避免直接对象引用造成的强耦合。</li></ul><h3 id="8-Touch-移动按钮与摄像机跟随"><a href="#8-Touch-移动按钮与摄像机跟随" class="headerlink" title="8. Touch 移动按钮与摄像机跟随"></a>8. Touch 移动按钮与摄像机跟随</h3><p>移动手感是 MMO 客户端体验的基础，本项目实现了<strong>虚拟摇杆（Touch 移动）<strong>与</strong>摄像机跟随</strong>：</p><ul><li><strong>虚拟摇杆</strong>：监听触摸&#x2F;拖拽，把摇杆偏移量换算成移动方向与速度，驱动角色移动并上报服务器；</li><li><strong>摄像机跟随</strong>：相机平滑跟随主角，处理旋转、缩放、碰撞避让，避免穿模。</li></ul><p><strong>要点</strong>：客户端移动做<strong>本地预测</strong>保证手感，同时与服务端权威位置做<strong>插值平滑</strong>，避免抖跳。</p><hr><h2 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h2><p>这套 MMO 骨架覆盖了<strong>登录、网关、排队、角色、服务器权威移动、客户端操作</strong>的完整链路。对于想入门”分布式游戏服务器 + 双端”的开发者，以 ET 为骨架、按上述模块逐个落地，是一条很清晰的实践路径。</p><p>后续可以继续完善的方向：战斗结算上服务器、AOI 视野管理、技能&#x2F; Buff 系统、持久化与存档、压测与扩容。</p><blockquote><p>更多作品见：<a href="/2022/04/07/Demo/">本人作品</a></p></blockquote>]]></content>
+      
+      
+      <categories>
+          
+          <category> 作品展示 </category>
+          
+      </categories>
+      
+      
+        <tags>
+            
+            <tag> Unity </tag>
+            
+            <tag> ET框架 </tag>
+            
+            <tag> MMO </tag>
+            
+            <tag> 分布式 </tag>
+            
+            <tag> 游戏服务器 </tag>
             
         </tags>
       
@@ -471,11 +506,11 @@
       
         <tags>
             
+            <tag> Unity </tag>
+            
             <tag> ET框架 </tag>
             
             <tag> 游戏服务器 </tag>
-            
-            <tag> Unity </tag>
             
             <tag> 放置类游戏 </tag>
             
